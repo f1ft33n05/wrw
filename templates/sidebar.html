@@ -8,7 +8,7 @@
                 <summary>Users</summary>
                 <ul>
                   <li><a href="/users/"{% if request.path == "/users/" or request.path == "/users" %} aria-current="page"{% endif %}>All Users</a></li>
-                  <!-- <li><a href="/roles/"{% if request.path.startswith("/roles") %} aria-current="page"{% endif %}>Roles</a></li> -->
+                  <li><a href="/roles/"{% if request.path.startswith("/roles") %} aria-current="page"{% endif %}>Roles</a></li>
                 </ul>
               </details>
             </li>
@@ -37,18 +37,19 @@
               </details>
             </li>
             <li>
-              <details name="navigation"{% if request.path.startswith("/sales") or request.path.startswith("/events") or request.path.startswith("/reseller") %} open{% endif %}>
+              <details name="navigation"{% if request.path.startswith("/sales") %} open{% endif %}>
                 <summary>Sell</summary>
                 <ul>
                   <li><a href="/sales/list">All Sales</a></li>
                   <li><a href="/sales/pos">POS</a></li>
-                  <li><a href="/events">Events</a></li>
-                  {% if user.role in ["admin", "manager"] %}
-                  <li><a href="/reseller_pg">Reseller</a></li>
-                  {% endif %}
+                
                 </ul>
               </details>
             </li>
+            <li><a href="/events">Events</a></li>
+            {% if user.role in ["admin", "manager"] %}
+              <li><a href="/reseller_pg">Resellers</a></li>
+            {% endif %}
             {% if user.role in ["admin", "manager"] %}
             <li><a href="/quotations">Quotes</a></li>
             <li><a href="/invoices">Invoices</a></li>
