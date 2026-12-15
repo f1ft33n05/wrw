@@ -4,75 +4,95 @@
     <div class="content-container row">
       {% include "sidebar.html" %}
       <main class="col-xs-12 col-md-9 dashboard-content">
-        <div class="dashboard-heading">
-          <div class="dashboard-greeting">
-            <h1>Welcome, {{ user.name }}</h1>
-            <p>Business performance overview</p>
+        <section class="dashboard-welcome">
+          <div class="dashboard-welcome-copy">
+            <p class="dashboard-eyebrow">BUSINESS OVERVIEW</p>
+            <h1>Welcome, {{ user.name }} &#x1F44B;</h1>
+            <p>Here's how your business is performing.</p>
+            <form method="get" class="dashboard-date-filter">
+              <label>From <input type="date" name="date_from" value="{{ date_from }}"></label>
+              <label>To <input type="date" name="date_to" value="{{ date_to }}"></label>
+              <button type="submit">Filter</button>
+            </form>
           </div>
-          <form method="get" class="dashboard-date-filter">
-            <label>From <input type="date" name="date_from" value="{{ date_from }}"></label>
-            <label>To <input type="date" name="date_to" value="{{ date_to }}"></label>
-            <button type="submit">Filter</button>
-          </form>
-        </div>
+          <svg class="dashboard-welcome-art" viewBox="0 0 240 220" aria-hidden="true" focusable="false">
+            <circle cx="130" cy="111" r="99" fill="currentColor" opacity=".06"/>
+            <path d="M124 38c-3 23 5 31 16 42 13 13 19 29 15 46" fill="none" stroke="#e8c890" stroke-width="3" stroke-linecap="round"/>
+            <path d="M137 58c-21-19-42-13-48 5 18 9 36 7 48-5zm13 11c20-17 37-11 42 5-15 8-31 6-42-5z" fill="#9cab87"/>
+            <path d="M117 77c-14 8-23 23-26 39m54-25c16 4 25 15 29 28" fill="none" stroke="#e8c890" stroke-width="2" stroke-linecap="round"/>
+            <g fill="#c6a0c2" stroke="#f4e7ef" stroke-opacity=".5" stroke-width="1.5">
+              <circle cx="98" cy="122" r="17"/><circle cx="132" cy="119" r="17"/><circle cx="166" cy="122" r="17"/>
+              <circle cx="82" cy="151" r="17"/><circle cx="116" cy="151" r="17"/><circle cx="150" cy="151" r="17"/><circle cx="184" cy="151" r="17"/>
+              <circle cx="99" cy="180" r="17"/><circle cx="133" cy="180" r="17"/><circle cx="167" cy="180" r="17"/>
+              <circle cx="116" cy="207" r="16"/><circle cx="150" cy="207" r="16"/>
+            </g>
+            <path d="M56 77c-4-22 8-37 27-40 1 19-8 33-27 40zm-3-7c-18 2-31-8-30-24 16-1 27 7 30 24z" fill="#9cab87"/>
+          </svg>
+        </section>
+
+        <nav class="dashboard-quick-actions" aria-label="Quick actions">
+          <span>Quick actions</span>
+          <a href="/sales/pos">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h10l2-8H6M9 19h.01M17 19h.01"/></svg>
+            Open POS
+          </a>
+          <a href="/items">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 8v9l9 5 9-5V8"/></svg>
+            Browse items
+          </a>
+          {% if user.role in ["admin", "manager"] %}
+            <a href="/purchases">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4zM9 8V6a3 3 0 0 1 6 0v2"/></svg>
+              Purchases
+            </a>
+          {% endif %}
+          <a href="/reports">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V4M4 20h17M8 16v-5M13 16V7M18 16v-8"/></svg>
+            Reports
+          </a>
+        </nav>
 
         <section class="metric-grid">
           <article class="metric-card">
             <div><span class="metric-label">TOTAL SALES</span><strong>MWK {{ "{:,.2f}".format(metrics.total_sales) }}</strong></div>
-            <span class="metric-icon sales"></span>
+            <span class="metric-icon sales" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 18V6M4 18h17M8 15l4-4 3 2 5-6"/><path d="M16 7h4v4"/></svg></span>
           </article>
           <article class="metric-card">
             <div><span class="metric-label">NET SALES</span><strong>MWK {{ "{:,.2f}".format(metrics.net_sales) }}</strong></div>
-            <span class="metric-icon net"></span>
+            <span class="metric-icon net" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 18V6M4 18h17M8 15l4-4 3 2 5-6"/></svg></span>
           </article>
           <article class="metric-card">
             <div><span class="metric-label">INVOICE DUE</span><strong>MWK {{ "{:,.2f}".format(metrics.invoice_due) }}</strong></div>
-            <span class="metric-icon due"></span>
+            <span class="metric-icon due" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 13h6M9 17h4"/></svg></span>
           </article>
           <article class="metric-card">
             <div><span class="metric-label">TOTAL PURCHASE</span><strong>MWK {{ "{:,.2f}".format(metrics.total_purchases) }}</strong></div>
-            <span class="metric-icon purchase"></span>
+            <span class="metric-icon purchase" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14l1 13H4zM9 8V6a3 3 0 0 1 6 0v2"/></svg></span>
           </article>
           <article class="metric-card">
             <div><span class="metric-label">PURCHASE DUE</span><strong>MWK {{ "{:,.2f}".format(metrics.purchase_due) }}</strong></div>
-            <span class="metric-icon warning"></span>
+            <span class="metric-icon warning" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 2.8 20h18.4L12 3zM12 9v5M12 17h.01"/></svg></span>
           </article>
         </section>
 
         <section class="dashboard-chart-card">
-          <header>
-            <h2>&#9651; &nbsp; Sales ({{ date_from }} - {{ date_to }})</h2>
+          <header class="dashboard-chart-header">
+            <div>
+              <p class="dashboard-eyebrow">REVENUE</p>
+              <h2>Sales trend</h2>
+              <p>{{ date_from }} - {{ date_to }}</p>
+            </div>
+            <a href="/sales/list">View sales <span aria-hidden="true">&rarr;</span></a>
           </header>
-          <canvas id="sales-chart" aria-label="Sales trend chart"></canvas>
+          <div class="dashboard-chart-plot">
+            <canvas id="sales-chart" aria-label="Sales trend chart. Move the pointer across the chart or use the arrow keys to inspect daily sales." tabindex="0"></canvas>
+            <output class="chart-tooltip" id="sales-chart-tooltip" hidden></output>
+          </div>
         </section>
       </main>
     </div>
     {% include "footer.html" %}
     <script id="sales-chart-data" type="application/json">{{ sales_chart | safe }}</script>
-    <style>
-      .dashboard-content { padding-bottom: 2rem; }
-      .dashboard-heading { align-items: flex-start; display:flex; justify-content:space-between; gap:1rem; margin-bottom:1rem; }
-      .dashboard-heading h1 { margin-bottom:.15rem; }
-      .dashboard-heading p { margin:0; opacity:.7; }
-      .dashboard-date-filter { align-items:flex-end; display:flex; gap:.6rem; }
-      .dashboard-date-filter label { margin:0; }
-      .dashboard-date-filter input, .dashboard-date-filter button { margin:0; }
-      .metric-grid { display:grid; gap:1.5rem; grid-template-columns:repeat(5, minmax(0, 1fr)); margin-bottom:1rem; }
-      .metric-card div { display:flex; flex-direction:column; }
-      .metric-label { font-size:.72rem; font-weight:700; margin-bottom:.35rem; }
-      .metric-icon { align-items:center; border-radius:50%; display:flex; height:38px; justify-content:center; width:38px; font-size:1.25rem; background:#eef1f4; color:#4c5967; }
-      .metric-icon.due { color:#f0a22d; } .metric-icon.return { color:#e35d6a; }
-      .metric-icon.purchase { color:#00a878; } .metric-icon.warning { color:#df8b17; }
-      .metric-icon.purchase-return, .metric-icon.expense { color:#e35d6a; }
-      #sales-chart { display:block; height:330px; width:100%; }
-      @media (max-width: 1200px) { .metric-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
-      @media (max-width: 900px) { .metric-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
-      @media (max-width: 700px) {
-        .dashboard-heading, .dashboard-date-filter { align-items:stretch; flex-direction:column; }
-        .metric-grid { grid-template-columns:1fr; }
-        #sales-chart { height:280px; }
-      }
-    </style>
     <script src="{{ url_for('static', path='js/dashboard.js') }}"></script>
 </body>
 </html>

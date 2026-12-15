@@ -49,24 +49,41 @@
           data-status="{{ event.status or 'planned' }}"
           data-description="{{ event.description or '' }}">
           <button class="event-card-main" type="button" onclick="openEventDetails(this.closest('.event-card'))">
-            <strong>{{ event.name }}</strong>
-            <span>{{ event.starts_at or "Date not set" }}</span>
-            <small>{{ event.venue or "Location not set" }}</small>
-            <em>{{ event.status|replace("cancelled", "canceled")|title }}</em>
+            <span class="event-card-cover" aria-hidden="true">
+              <span class="event-card-type">{{ event.event_type or "Wine event" }}</span>
+              <em class="event-card-status">{{ event.status|replace("cancelled", "canceled")|title }}</em>
+            </span>
+            <span class="event-card-details">
+              <time class="event-card-date" datetime="{{ event.starts_at or '' }}">
+                <span class="event-card-month">---</span>
+                <strong class="event-card-day">--</strong>
+              </time>
+              <span class="event-card-copy">
+                <strong class="event-card-name">{{ event.name }}</strong>
+                <span class="event-card-date-full">Date not set</span>
+                <small class="event-card-venue">{{ event.venue or "Location not set" }}</small>
+              </span>
+            </span>
           </button>
           {% if user.role in ["admin", "manager"] %}
           <div class="event-card-actions">
             {% if event.id not in events_with_sales %}
             <button type="button" class="event-card-action event-card-delete" data-event-action="delete"
-              aria-label="Delete {{ event.name }}" title="Delete event">Delete</button>
+              data-tooltip="Delete event" aria-label="Delete {{ event.name }}">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>
+            </button>
             {% endif %}
             {% if event.status in ["planned", "active"] %}
             <button type="button" class="event-card-action event-card-cancel" data-event-action="cancel"
-              aria-label="Mark {{ event.name }} as canceled" title="Mark as canceled">Mark as Canceled</button>
+              data-tooltip="Cancel event" aria-label="Mark {{ event.name }} as canceled">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 8 8 8"/></svg>
+            </button>
             {% endif %}
             {% if event.status != "archived" %}
             <button type="button" class="event-card-action" data-event-action="archive"
-              aria-label="Archive {{ event.name }}" title="Archive event">Archive</button>
+              data-tooltip="Archive event" aria-label="Archive {{ event.name }}">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16v13H4zM3 4h18v3H3zM9 12h6"/></svg>
+            </button>
             {% endif %}
           </div>
           {% endif %}
@@ -78,22 +95,26 @@
       <p id="no-events-in-filter" hidden>No events in this category.</p>
 
       <dialog id="event-detail-dialog" class="event-detail-dialog">
-        <article>
+        <article class="event-detail-modal">
           <button type="button" id="close-event-dialog" aria-label="Close">×</button>
-          <p hidden id="event-detail-type"></p>
-          <h2 id="event-detail-name"></h2>
-          <p><strong>Location:</strong> <span id="event-detail-venue"></span></p>
-          <p><strong>Date:</strong> <span id="event-detail-date"></span></p>
-          <p id="event-detail-description"></p>
-          <div class="event-countdown">
-            <strong id="event-countdown-value"></strong>
-            <span id="event-countdown-label">Until event</span>
-          </div>
-          <div class="grid event-actions">
-            <button type="button" id="assign-event-stock">Assign Stock</button>
-            <a role="button" id="event-view-sales" href="#">View Sales</a>
-            <button type="button" class="pico-background-green-400" id="event-open-pos" disabled>Open POS</button>
-          </div>
+          <section class="event-detail-hero">
+            <p hidden id="event-detail-type"></p>
+            <h2 id="event-detail-name"></h2>
+            <p><strong>Location:</strong> <span id="event-detail-venue"></span></p>
+            <p><strong>Date:</strong> <span id="event-detail-date"></span></p>
+            <p id="event-detail-description"></p>
+          </section>
+          <section class="event-detail-content">
+            <div class="event-countdown">
+              <strong id="event-countdown-value"></strong>
+              <span id="event-countdown-label">Until event</span>
+            </div>
+            <div class="grid event-actions">
+              <button type="button" id="assign-event-stock">Assign Stock</button>
+              <a role="button" id="event-view-sales" href="#">View Sales</a>
+              <button type="button" class="pico-background-green-400" id="event-open-pos" disabled>Open POS</button>
+            </div>
+          </section>
         </article>
       </dialog>
 

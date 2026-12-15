@@ -4,9 +4,9 @@
   <div class="content-container row">
     {% include "sidebar.html" %}
     <main id="reseller_pg_content" class=" col-xs-12 col-md-9">
-        <h1>RESELLERS</h1>
+        <h1>Resellers</h1>
         <form class="reseller-select-form" method="get" action="/reseller_pg">
-          <label>Reseller
+          <label>Select a reseller
             <select name="reseller_id" required onchange="this.form.submit()">
               {% for reseller in resellers %}
               <option value="{{ reseller.id }}" {% if selected_reseller and reseller.id == selected_reseller.id %}selected{% endif %}>{{ reseller.name }}</option>

@@ -1,11 +1,13 @@
   <header  class="no-print">
     <nav>
-      <div class="logo"><a href="/dashboard"><img src="{{ url_for('static', path='images/wrw-light.png') }}" alt="We are Wines Logo"></a></div>
+      <div class="logo"><a href="/dashboard"><img src="{{ url_for('static', path='images/wrw-dark.png') }}" alt="We are Wines Logo"></a></div>
       <ul>
         <li>
           <details class="dropdown">
-            <summary id="user-avatar">
-              <img src="{{ url_for('static', path='images/user-avatar.png') }}" alt="User avatar">
+            <summary id="user-avatar" aria-label="Account menu">
+              <img src="{{ url_for('static', path='images/user-avatar.png') }}" alt="">
+              <span>{{ user.name }}</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
             </summary>
             <ul dir="rtl" style="padding: 1rem;">
               <p> Logged in as <br> <strong>{{ user.name }}</strong> </p>
@@ -22,5 +24,9 @@
           </details>
         </li>
       </ul>
+      <button class="mobile-nav-toggle" type="button" aria-controls="primary-sidebar" aria-expanded="false" aria-label="Open navigation menu" data-sidebar-toggle>
+        <svg class="menu-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <svg class="close-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
     </nav>
   </header>

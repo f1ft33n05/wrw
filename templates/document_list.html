@@ -4,45 +4,104 @@
   <div class="content-container row">
     {% include "sidebar.html" %}
     <main class="contcts col-xs-12 col-md-9">
-    <h1 id="document-page-title"></h1>
-    <details>
-      <summary>Add +</summary>
+        <h1 class="document-list-title">All {{ document_type|title }}s</h1>
+    <details class="document-create-accordion">
+      <summary class="document-create-trigger">
+        <span class="document-create-trigger-icon" aria-hidden="true">+</span>
+        <span><strong>Create {{ "Quote" if document_type == "quotation" else "Invoice" }}</strong></span>
+        <span class="document-create-trigger-hint">Open form</span>
+      </summary>
       <form id="document-form" data-document-type="{{ document_type }}">
-        <div class="grid">
-          <label>Customer<select name="customer_id" required><option value="">Select customer</option>{% for customer in customers %}<option value="{{ customer.id }}">{{ customer.name }}</option>{% endfor %}</select></label>
-          <label>Issue date<input name="issue_date" type="date" required></label>
-          <label>{% if document_type == "quotation" %}Expiry date{% else %}Due date{% endif %}<input name="{{ 'expiry_date' if document_type == 'quotation' else 'due_date' }}" type="date"></label>
+        <header class="document-form-heading">
+          <div>
+            <p class="document-form-eyebrow">NEW {{ "QUOTE" if document_type == "quotation" else "INVOICE" }}</p>
+            <h2>Create {{ "quote" if document_type == "quotation" else "invoice" }}</h2>
+            <p>Enter the customer and document details, then add the items to be included.</p>
+          </div>
+          <span class="document-type-badge">{{ "Quotation" if document_type == "quotation" else "Invoice" }}</span>
+        </header>
+
+        <section class="document-customer-section">
+          <label for="document-customer">Customer <span aria-hidden="true">*</span></label>
+          <select id="document-customer" name="customer_id" required>
+            <option value="">Select a customer</option>
+            {% for customer in customers %}<option value="{{ customer.id }}">{{ customer.name }}</option>{% endfor %}
+          </select>
+        </section>
+
+        <section class="document-meta-grid" aria-label="Document details">
+          <label>
+            <span>{{ "Quote" if document_type == "quotation" else "Invoice" }} date <span class="document-required" aria-hidden="true">*</span></span>
+            <input name="issue_date" type="date" required>
+          </label>
+          <label>
+            <span>{{ "Expiry date" if document_type == "quotation" else "Due date" }}</span>
+            <input name="{{ 'expiry_date' if document_type == 'quotation' else 'due_date' }}" type="date">
+          </label>
+          <label>
+            <span>Currency</span>
+            <select name="currency"><option value="MWK">MWK - Malawian Kwacha</option></select>
+          </label>
+        </section>
+
+        <section class="document-items-section" aria-labelledby="document-items-title">
+          <div class="document-section-heading">
+            <div>
+              <h3 id="document-items-title">Items</h3>
+              <p>Add products or enter a custom item description.</p>
+            </div>
+            <button type="button" class="secondary document-add-line" id="add-document-line">
+              <span aria-hidden="true">+</span> Add item
+            </button>
+          </div>
+          <div class="document-lines-scroll">
+            <table class="document-entry-table">
+              <thead>
+                <tr><th>Item</th><th>Description</th><th>Quantity</th><th>Rate (MWK)</th><th>Discount %</th><th class="document-amount-heading">Amount</th><th><span class="visually-hidden">Actions</span></th></tr>
+              </thead>
+              <tbody id="document-lines"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="document-bottom-grid">
+          <section class="document-notes-section">
+            <label for="document-notes">Customer notes</label>
+            <textarea id="document-notes" name="notes" rows="4" placeholder="Add a note to include with this document"></textarea>
+            <small>These notes will be included on the {{ "quote" if document_type == "quotation" else "invoice" }}.</small>
+          </section>
+
+          <section class="document-totals-card" aria-label="Document totals">
+            <div class="document-total-row"><span>Subtotal</span><strong id="document-subtotal">MWK 0.00</strong></div>
+            <label class="document-total-field">
+              <span>Document discount (MWK)</span>
+              <input name="discount_amount" type="number" min="0" step="0.01" value="0">
+            </label>
+            <label class="document-total-field">
+              <span>Tax rate (%)</span>
+              <input name="tax_rate" type="number" min="0" max="100" step="0.01" value="0">
+            </label>
+            <div class="document-total-row"><span>Tax</span><strong id="document-tax">MWK 0.00</strong></div>
+            <div class="document-total-row document-grand-total"><span>Total (MWK)</span><strong id="document-total">MWK 0.00</strong></div>
+          </section>
         </div>
-        <table>
-          <thead><tr><th>Item</th><th>Description</th><th>Qty</th><th>Unit price</th><th>Discount %</th><th>Amount</th><th></th></tr></thead>
-          <tbody id="document-lines"></tbody>
-        </table>
-        <button type="button" class="secondary" id="add-document-line">Add line</button>
-        <div class="grid">
-          <label>Tax %<input name="tax_rate" type="number" min="0" max="100" step="0.01" value="0"></label>
-          <label>Document discount (MWK)<input name="discount_amount" type="number" min="0" step="0.01" value="0"></label>
-          <label>Currency<select name="currency"><option>MWK</option><option>USD</option><option>ZAR</option></select></label>
+        <div class="document-form-footer">
+          <p id="document-error" role="alert" aria-live="polite"></p>
+          <button type="submit">Create {{ "Quote" if document_type == "quotation" else "Invoice" }}</button>
         </div>
-        <label>Notes<textarea name="notes"></textarea></label>
-        <p><strong>Subtotal: <span id="document-subtotal">MWK 0.00</span></strong></p>
-        <p><strong>Tax: <span id="document-tax">MWK 0.00</span></strong></p>
-        <p><strong>Total: <span id="document-total">MWK 0.00</span></strong></p>
-        <p id="document-error" role="alert"></p>
-        <button type="submit">Save {{ document_type }}</button>
       </form>
     </details>
     <template id="document-line-template">
       <tr>
-        <td><select name="item_id"><option value="">Custom item</option>{% for item in items %}<option value="{{ item.id }}" data-name="{{ item.name }}" data-price="{{ item.selling_price_retail }}">{{ item.name }}</option>{% endfor %}</select></td>
-        <td><input name="description" required></td>
-        <td><input name="quantity" type="number" min="0.01" step="0.01" value="1" required></td>
-        <td><input name="unit_price" type="number" min="0" step="0.01" required></td>
-        <td><input name="discount_percentage" type="number" min="0" max="100" step="0.01" value="0"></td>
+        <td><select name="item_id" aria-label="Item"><option value="">Custom item</option>{% for item in items %}<option value="{{ item.id }}" data-name="{{ item.name }}" data-price="{{ item.selling_price_retail }}">{{ item.name }}</option>{% endfor %}</select></td>
+        <td><input name="description" aria-label="Description" placeholder="Item description" required></td>
+        <td><input name="quantity" aria-label="Quantity" type="number" min="0.01" step="0.01" value="1" required></td>
+        <td><input name="unit_price" aria-label="Rate in MWK" type="number" min="0" step="0.01" placeholder="0.00" required></td>
+        <td><input name="discount_percentage" aria-label="Discount percentage" type="number" min="0" max="100" step="0.01" value="0"></td>
         <td class="document-line-total">MWK 0.00</td>
-        <td><button type="button" class="secondary" data-remove-document-line>Remove</button></td>
+        <td><button type="button" class="secondary document-remove-line" data-remove-document-line aria-label="Remove item">×</button></td>
       </tr>
     </template>
-    <h2>All {{ document_type|title }}s</h2>
 
     <table id="documents-table" class="striped">
       <thead><tr><th>Number</th><th>Customer</th><th>Date</th><th>Status</th><th>Total</th><th data-export-exclude>Actions</th></tr></thead>

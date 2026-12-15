@@ -18,6 +18,20 @@ function formatEventDate(value) {
     }).format(date);
 }
 
+function updateEventCardDate(card) {
+    const date = parseLocalDate(card.dataset.start);
+    const month = card.querySelector(".event-card-month");
+    const day = card.querySelector(".event-card-day");
+    const fullDate = card.querySelector(".event-card-date-full");
+    if (month) {
+        month.textContent = date
+            ? new Intl.DateTimeFormat(undefined, { month: "short" }).format(date)
+            : "---";
+    }
+    if (day) day.textContent = date ? new Intl.DateTimeFormat(undefined, { day: "2-digit" }).format(date) : "--";
+    if (fullDate) fullDate.textContent = formatEventDate(card.dataset.start);
+}
+
 function isEventToday(startValue) {
     const start = parseLocalDate(startValue);
     if (!start) return false;
@@ -114,8 +128,7 @@ window.openEventDetails = function (card) {
         };
 
         document.querySelectorAll(".event-card").forEach((card) => {
-            const dateLabel = card.querySelector("span");
-            if (dateLabel) dateLabel.textContent = formatEventDate(card.dataset.start);
+            updateEventCardDate(card);
         });
         clearInterval(countdownTimer);
         updateCountdown(card.dataset.start, card.dataset.end);
@@ -126,6 +139,7 @@ window.openEventDetails = function (card) {
 };
 
 document.querySelectorAll(".event-card").forEach((card) => {
+    updateEventCardDate(card);
     if (!["closed", "cancelled", "archived"].includes(card.dataset.status) && isEventEnded(card.dataset.end, card.dataset.start)) {
         card.dataset.status = "closed";
         const status = card.querySelector("em");
