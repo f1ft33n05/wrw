@@ -28,7 +28,6 @@ import routes.roles as roles
 import routes.account as account
 import routes.settings as settings
 from routes.auth import get_current_user
-from models import Role
 from routes.auth import RoleChecker
 from typing import Annotated
 from sqlalchemy import text
@@ -184,9 +183,7 @@ async def root(request: Request):
     "/dashboard",
     response_class=HTMLResponse,
     status_code=status.HTTP_200_OK,
-    dependencies=[
-        Depends(RoleChecker(Role.admin, Role.manager, Role.cashier))
-    ],
+    dependencies=[Depends(RoleChecker(module="dashboard"))],
 )
 async def dashboard(request: Request, user: user_dependency, db: db_dependency):
     if user is None:

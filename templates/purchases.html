@@ -4,10 +4,16 @@
   <div class="content-container row">
     {% include "sidebar.html" %}
     <main class="col-xs-12 col-md-9">
-    <h1>Purchases</h1>
-    <article class="purchase-form-container">
-      <details>
-        <summary>Add Purchase +</summary>
+    <header class="row">
+        <section class="title col-xs-12 col-md-3">
+            <h1>Purchases</h1>
+        </section>
+        <span class="spacer col-xs-12 col-md-8"></span>
+        <button class="primary col-xs-12 col-md-1" type="button" data-add-purchase {% if not user.permissions.get("purchases", {}).get("can_create") %}hidden{% endif %}>Add +</button>
+    </header>
+    <dialog id="purchase-create-dialog">
+      <article>
+        <h2>Add Purchase</h2>
         <form id="purchase-form">
           <label>
             Supplier <br>
@@ -18,10 +24,12 @@
               {% endfor %}
             </select>
           </label>
-          <table>
-            <thead><tr><th>Item</th><th>Quantity</th><th>Unit cost (MWK)</th><th></th></tr></thead>
-            <tbody id="purchase-lines"></tbody>
-          </table>
+          <div class="purchase-lines-table-wrap">
+            <table data-no-pagination data-no-table-scroll>
+              <thead><tr><th>Item</th><th>Quantity</th><th>Unit cost (MWK)</th></tr></thead>
+              <tbody id="purchase-lines"></tbody>
+            </table>
+          </div>
           <button type="button" class="secondary" id="add-purchase-line">Add Item</button>
           <div class="grid purchase-payments">
             <label>Amount Paid (MWK)<input type="number" name="amount_paid" min="0" step="0.01" value="0" required></label>
@@ -36,11 +44,16 @@
             </label>
           </div>
           <p id="purchase-error" role="alert"></p>
-          <button class="receive-purchase" type="submit">Receive Purchase</button>
+          <footer class="row">
+            <button type="button" class="secondary col-xs-12 col-md-2" data-cancel-purchase-create>Cancel</button>
+            <div class="spacer col-xs-12 col-md-1"></div>
+            <button class="receive-purchase col-xs-12 col-md-3" type="submit" id="create-purchase-submit">Receive Purchase</button>
+            <div class="spacer col-xs-12 col-md-6"></div>
+          </footer>
         </form>
         <p id="supplier-payment-message" role="status"></p>
-      </details>
-    </article>
+      </article>
+    </dialog>
 
     <div class="supplier-balances">
       <h2>Supplier Balances</h2>
@@ -74,7 +87,7 @@
                 {% for payment in row.payment_history %}
                 <small>{{ payment.created_at }} · {{ payment.amount|money }} ({{ payment.payment_method }})</small><br>
                 {% endfor %}
-                {% if row.balance > 0 %}
+                {% if row.balance > 0 and user.permissions.get("purchases", {}).get("can_create") %}
                 <form data-supplier-payment data-purchase-id="{{ row.purchase.id }}">
                   <input aria-label="Payment amount (MWK)" type="number" name="amount" min="0.01" max="{{ row.balance }}" step="0.01" required>
                   <select name="payment_method" aria-label="Payment method" required>
@@ -97,8 +110,12 @@
     <tr>
       <td><select name="item_id" required><option value="">Select item</option>{% for item in items %}<option value="{{ item.id }}">{{ item.name }}</option>{% endfor %}</select></td>
       <td><input name="quantity" type="number" min="0.01" step="0.01" required></td>
-      <td><input name="unit_cost" type="number" min="0.01" step="0.01" required></td>
-      <td><button type="button" class="secondary" data-remove-line>Remove</button></td>
+      <td>
+        <div class="purchase-line-cost">
+          <input name="unit_cost" type="number" min="0.01" step="0.01" required>
+          <button type="button" class="secondary" data-remove-line>Remove</button>
+        </div>
+      </td>
     </tr>
   </template>
   <script src="{{ url_for('static', path='js/purchases.js') }}"></script>

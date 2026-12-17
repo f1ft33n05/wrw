@@ -36,6 +36,7 @@
                   <input class="sale-return-quantity" type="number" min="0" max="{{ line.remaining_quantity }}"
                     step="0.01" value="0" data-sale-txn-id="{{ line.sale_txn_id }}"
                     data-remaining="{{ line.remaining_quantity }}" data-refund="{{ line.remaining_refund }}"
+                    {% if not user.permissions.get("sales", {}).get("can_create") %}disabled{% endif %}
                     aria-label="Quantity of {{ line.item_name }} to return">
                   {% else %}
                   Fully returned
@@ -47,7 +48,7 @@
           </table>
         </div>
         <label for="refund-method">Refund method</label>
-        <select id="refund-method" required>
+        <select id="refund-method" required {% if not user.permissions.get("sales", {}).get("can_create") %}disabled{% endif %}>
           <option value="cash">Cash</option>
           <option value="card">Card</option>
           <option value="mobile money">Mobile money</option>
@@ -55,7 +56,9 @@
         </select>
         <p>Estimated refund: <strong id="return-estimate">MWK 0.00</strong></p>
         <p id="sale-return-error" role="alert"></p>
+        {% if user.permissions.get("sales", {}).get("can_create") %}
         <button type="submit" id="process-sale-return">Process return</button>
+        {% endif %}
       </form>
       {% elif not invoices %}
       <p>No completed sales are available to return.</p>
@@ -63,5 +66,6 @@
     </main>
   </div>
   <script src="{{ url_for('static', path='js/sales-returns.js') }}" defer></script>
+   {% include "footer.html" %}
 </body>
 </html>

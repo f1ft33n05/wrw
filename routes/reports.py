@@ -24,13 +24,12 @@ from database_models import (
     Payments,
     SupplierPayments,
 )
-from models import Role
 from routes.auth import RoleChecker, get_current_user
 
 
 router = APIRouter(tags=["reports"])
 templates = Jinja2Templates(directory="templates")
-REPORT_ACCESS = Depends(RoleChecker(Role.admin, Role.manager, Role.cashier))
+REPORT_ACCESS = Depends(RoleChecker(module="reports"))
 REPORT_TYPES = {
     "sales": "Sales Report",
     "inventory": "Inventory Report",

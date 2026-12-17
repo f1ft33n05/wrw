@@ -71,10 +71,6 @@ returnForm?.addEventListener("submit", async (event) => {
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.detail || "Sale return could not be processed");
-        await window.appDialog.alert(
-            `Return processed. Refund: MWK ${Number(result.refund_amount).toFixed(2)}.`,
-            { title: "Sale return complete" },
-        );
         window.location.assign(`/sales/returns?invoice_id=${returnForm.dataset.invoiceId}`);
     } catch (error) {
         returnError.textContent = error.message;

@@ -32,24 +32,30 @@
 
         <nav class="dashboard-quick-actions" aria-label="Quick actions">
           <span>Quick actions</span>
+          {% if user.permissions.get("sales", {}).get("can_view") %}
           <a href="/sales/pos">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h10l2-8H6M9 19h.01M17 19h.01"/></svg>
             Open POS
           </a>
+          {% endif %}
+          {% if user.permissions.get("items", {}).get("can_view") %}
           <a href="/items">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 8v9l9 5 9-5V8"/></svg>
             Browse items
           </a>
-          {% if user.role in ["admin", "manager"] %}
+          {% endif %}
+          {% if user.permissions.get("purchases", {}).get("can_view") %}
             <a href="/purchases">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4zM9 8V6a3 3 0 0 1 6 0v2"/></svg>
               Purchases
             </a>
           {% endif %}
+          {% if user.permissions.get("reports", {}).get("can_view") %}
           <a href="/reports">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V4M4 20h17M8 16v-5M13 16V7M18 16v-8"/></svg>
             Reports
           </a>
+          {% endif %}
         </nav>
 
         <section class="metric-grid">

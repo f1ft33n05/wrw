@@ -12,7 +12,7 @@ from database_models import Invoices, User, RolePermission
 from database import db_dependency
 from starlette import status
 from typing import Annotated
-from models import Role, Token
+from models import Token
 from config import ACCESS_TOKEN_EXPIRE_MINUTES, ENVIRONMENT, JWT_ALGORITHM, SECRET_KEY
 from audit import record_audit_event
 
@@ -199,12 +199,26 @@ async def get_current_user(
             "name": user.name,
             "id": user.id,
             "role": user.role,
+            "permissions": {
+                permission.module: {
+                    "can_view": bool(permission.can_view),
+                    "can_create": bool(permission.can_create),
+                    "can_edit": bool(permission.can_edit),
+                    "can_delete": bool(permission.can_delete),
+                }
+                for permission in db.query(RolePermission)
+                .filter(RolePermission.role_name == user.role)
+                .all()
+            },
         }
         is_html_page_request = (
             request.method in {"GET", "HEAD"}
             and "text/html" in request.headers.get("accept", "").lower()
         )
-        if is_html_page_request:
+        if (
+            is_html_page_request
+            and current_user["permissions"].get("sales", {}).get("can_delete")
+        ):
             paused_draft = (
                 db.query(Invoices.id)
                 .filter(
@@ -228,29 +242,43 @@ async def get_current_user(
 
 
 class RoleChecker:
-    def __init__(self, *allowed_roles: Role, module: str | None = None, action: str = "can_view"):
-        self.allowed_roles = {role.value for role in allowed_roles}
-        self.module = module
-        if action not in {"can_view", "can_create", "can_edit", "can_delete"}:
+    ACTIONS_BY_METHOD = {
+        "GET": "can_view",
+        "HEAD": "can_view",
+        "POST": "can_create",
+        "PUT": "can_edit",
+        "PATCH": "can_edit",
+        "DELETE": "can_delete",
+    }
+    VALID_ACTIONS = frozenset(ACTIONS_BY_METHOD.values())
+
+    def __init__(self, module: str, action: str | None = None):
+        if not module:
+            raise ValueError("A permission module is required")
+        if action is not None and action not in self.VALID_ACTIONS:
             raise ValueError("Invalid role permission action")
+        self.module = module
         self.action = action
 
     async def __call__(
         self,
+        request: Request,
         current_user: Annotated[dict, Depends(get_current_user)],
         db: db_dependency,
     ):
-        if current_user["role"] in self.allowed_roles:
-            return
-        if self.module:
-            permission = db.query(RolePermission).filter(
-                RolePermission.role_name == current_user["role"],
-                RolePermission.module == self.module,
-                getattr(RolePermission, self.action) == 1,
-            ).first()
-            if permission:
-                return
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have permission to access this resource",
-        )
+        action = self.action or self.ACTIONS_BY_METHOD.get(request.method)
+        if action is None:
+            raise HTTPException(
+                status_code=status.HTTP_405_METHOD_NOT_ALLOWED,
+                detail="No permission action is configured for this method",
+            )
+        permission = db.query(RolePermission.id).filter(
+            RolePermission.role_name == current_user["role"],
+            RolePermission.module == self.module,
+            getattr(RolePermission, action) == 1,
+        ).first()
+        if permission is None:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have permission to access this resource",
+            )

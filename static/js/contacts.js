@@ -1,9 +1,22 @@
 const contactForm = document.querySelector("#contact-create-form");
+const createDialog = document.querySelector("#contact-create-dialog");
 
-if (contactForm) {
+if (contactForm && createDialog) {
+    document.querySelector("[data-add-contact]").addEventListener("click", () => {
+        contactForm.reset();
+        document.querySelector("#contact-error").textContent = "";
+        createDialog.showModal();
+    });
+
+    document.querySelector("[data-cancel-contact-create]").addEventListener("click", () => {
+        createDialog.close();
+    });
+
     contactForm.addEventListener("submit", async (event) => {
         event.preventDefault();
         const errorMessage = document.querySelector("#contact-error");
+        const submitButton = document.querySelector("#create-contact-submit");
+        submitButton.disabled = true;
         errorMessage.textContent = "";
         const formData = new FormData(contactForm);
         const payload = {
@@ -25,9 +38,12 @@ if (contactForm) {
                 const error = await response.json();
                 throw new Error(error.detail || `Contact creation failed (${response.status})`);
             }
+            createDialog.close();
             window.location.reload();
         } catch (error) {
             errorMessage.textContent = error.message;
+        } finally {
+            submitButton.disabled = false;
         }
     });
 }

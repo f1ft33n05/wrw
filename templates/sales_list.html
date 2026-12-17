@@ -6,8 +6,8 @@
     <main class="col-xs-12 col-md-9">
       <div class="all-sales-container">
         <h1>All Sales</h1>
-          <details class="sales-filters-container">
-              <summary>Filters</summary>
+          <div class="sales-filters-container">
+              <h4>Filters</h4>
               <form id="sales-filters">
                 <ul class="sales-filter" aria-label="Filter sales">
                   <li><label>Customer
@@ -43,7 +43,7 @@
                   <li><button type="button" class="primary" id="sales-filter-clear">Reset</button></li>
                 </ul>
               </form>
-          </details>      
+            </div>
         
         <div class="report-actions">
           <ul></ul>
@@ -53,19 +53,21 @@
             <button type="button" class="secondary" data-export-action="print" data-export-target="#all-sales-table">Print</button>
           </div>
         </div>
-        <table id="all-sales-table" class="striped" data-currency="{{ currency }}">
+        <table id="all-sales-table" class="striped sales-data-table" data-currency="{{ currency }}">
           <thead>
             <tr>
+              <th scope="col" data-export-exclude>Actions</th>
+              <th scope="col">Date</th>
               <th scope="col">Invoice</th>
               <th scope="col">Customer</th>
-              <th scope="col">Event</th>
-              <th scope="col">Date</th>
-              <th scope="col">Total Due</th>
-              <th scope="col">Paid</th>
-              <th scope="col">Balance Due</th>
+              <th scope="col">Location</th>
               <th scope="col">Status</th>
-              <th scope="col" data-export-exclude>Receipt</th>
-              <th scope="col" data-export-exclude>Payment</th>
+              <th scope="col">Payment method</th>
+              <th scope="col">Total amount</th>
+              <th scope="col">Total paid</th>
+              <th scope="col">Balance due</th>
+              <th scope="col">Total items</th>
+              <th scope="col">Added by</th>
             </tr>
           </thead>
           <tbody>
@@ -79,34 +81,39 @@
               data-total="{{ sale.total }}"
               data-paid="{{ sale.paid }}"
               data-balance="{{ sale.balance_due }}">
-              <td>{{ sale.invoice_number }}</td>
-              <td>{{ sale.customer_name or "Walk-in customer" }}</td>
-              <td>{{ sale.event_name or "Store" }}</td>
-              <td>{{ sale.created_at or "N/A" }}</td>
-              <td>{{ sale.total|money }}</td>
-              <td>{{ sale.paid|money }}</td>
-              <td>{{ sale.balance_due|money }}</td>
-              <td>{{ sale.invoice.status|replace("_", " ")|title }}</td>
-              <td data-export-exclude><a href="/sales/{{ sale.invoice.id }}/receipt">View</a></td>
-              <td data-export-exclude>
-                {% if sale.balance_due > 0 %}
-                <button type="button" class="pay-invoice-button" data-invoice-id="{{ sale.invoice.id }}" data-balance="{{ sale.balance_due }}">Record payment</button>
-                {% else %}Paid{% endif %}
+              <td data-label="Actions" data-export-exclude>
+                <div class="sales-row-actions">
+                  <a href="/sales/{{ sale.invoice.id }}/receipt">Receipt</a>
+                  {% if sale.balance_due > 0 and user.permissions.get("sales", {}).get("can_create") %}
+                  <button type="button" class="pay-invoice-button" data-invoice-id="{{ sale.invoice.id }}" data-balance="{{ sale.balance_due }}">Record payment</button>
+                  {% endif %}
+                </div>
               </td>
+              <td data-label="Date">{{ sale.created_at or "N/A" }}</td>
+              <td data-label="Invoice">{{ sale.invoice_number }}</td>
+              <td data-label="Customer">{{ sale.customer_name or "Walk-in customer" }}</td>
+              <td data-label="Location">{{ sale.location }}</td>
+              <td data-label="Status">{{ sale.invoice.status|replace("_", " ")|title }}</td>
+              <td data-label="Payment method">{{ sale.payment_methods|map('title')|join(', ') or "—" }}</td>
+              <td data-label="Total amount">{{ sale.total|money }}</td>
+              <td data-label="Total paid">{{ sale.paid|money }}</td>
+              <td data-label="Balance due">{{ sale.balance_due|money }}</td>
+              <td data-label="Total items">{{ "%.2f"|format(sale.total_items) }}</td>
+              <td data-label="Added by">{{ sale.added_by }}</td>
             </tr>
             {% else %}
             <tr data-sales-empty {% if sales %}hidden{% endif %}>
-              <td colspan="10">No sales found.</td>
+              <td colspan="12">No sales found.</td>
             </tr>
             {% endfor %}
           </tbody>
           <tfoot>
             <tr class="sales-totals-row">
-              <th colspan="4">Totals (<span id="sales-total-count">{{ sales|length }}</span> sales)</th>
-              <td id="sales-total-due">{{ sales_totals.total|money }}</td>
-              <td id="sales-total-paid">{{ sales_totals.paid|money }}</td>
-              <td id="sales-total-balance">{{ sales_totals.balance_due|money }}</td>
-              <td colspan="3"></td>
+              <th colspan="7">Totals (<span id="sales-total-count">{{ sales|length }}</span> sales)</th>
+              <td id="sales-total-due" data-label="Total amount">{{ sales_totals.total|money }}</td>
+              <td id="sales-total-paid" data-label="Total paid">{{ sales_totals.paid|money }}</td>
+              <td id="sales-total-balance" data-label="Balance due">{{ sales_totals.balance_due|money }}</td>
+              <td colspan="2"></td>
             </tr>
           </tfoot>
         </table>
@@ -115,5 +122,6 @@
   </div>
   <script src="{{ url_for('static', path='js/pos.js') }}"></script>
   <script src="{{ url_for('static', path='js/sales-list.js') }}?v=3"></script>
+   {% include "footer.html" %}
 </body>
 </html>

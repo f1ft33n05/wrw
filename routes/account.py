@@ -10,12 +10,14 @@ from starlette import status
 from database import db_dependency
 from database_models import User
 from models import ProfileUpdateRequest, UserResponse
-from routes.auth import get_current_user
+from routes.auth import RoleChecker, get_current_user
 
 
 router = APIRouter(tags=["account"])
 templates = Jinja2Templates(directory="templates")
 user_dependency = Annotated[dict, Depends(get_current_user)]
+PROFILE_ACCESS = Depends(RoleChecker(module="account"))
+PROFILE_EDIT_ACCESS = Depends(RoleChecker(module="account", action="can_edit"))
 password_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
@@ -32,7 +34,7 @@ def _profile_response(user: User) -> dict:
     ).model_dump()
 
 
-@router.get("/profile/data")
+@router.get("/profile/data", dependencies=[PROFILE_ACCESS])
 async def mobile_profile(current_user: user_dependency, db: db_dependency):
     user = db.query(User).filter(User.id == current_user["id"]).first()
     if user is None:
@@ -40,7 +42,7 @@ async def mobile_profile(current_user: user_dependency, db: db_dependency):
     return _profile_response(user)
 
 
-@router.patch("/profile/data")
+@router.patch("/profile/data", dependencies=[PROFILE_EDIT_ACCESS])
 async def update_mobile_profile(
     payload: ProfileUpdateRequest,
     current_user: user_dependency,
@@ -71,7 +73,7 @@ async def update_mobile_profile(
     return _profile_response(user)
 
 
-@router.get("/profile", response_class=HTMLResponse)
+@router.get("/profile", response_class=HTMLResponse, dependencies=[PROFILE_ACCESS])
 async def profile(request: Request, current_user: user_dependency, db: db_dependency):
     user = db.query(User).filter(User.id == current_user["id"]).first()
     if not user:
@@ -79,7 +81,7 @@ async def profile(request: Request, current_user: user_dependency, db: db_depend
     return templates.TemplateResponse(request, "profile.html", {"user": current_user, "profile": user})
 
 
-@router.post("/profile")
+@router.post("/profile", dependencies=[PROFILE_EDIT_ACCESS])
 async def update_profile(
     request: Request,
     current_user: user_dependency,

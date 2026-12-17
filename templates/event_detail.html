@@ -15,14 +15,14 @@
         <article><strong>Collected</strong><p>{{ total_collected|money }}</p></article>
         <article><strong>Balance due</strong><p>{{ balance_due|money }}</p></article>
       </section>
-      <h2>Event sales</h2>
       <div class="report-actions">
-          <span>
-            <a role="button" class="secondary" href="/reports/export/xlsx?type={{ report_type }}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">Excel</a>
-            <a role="button" class="secondary" href="/reports/export/csv?type={{ report_type }}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">CSV</a>
-            <button type="button" onclick="window.print()">Print</button>
-          </span>
-        </div>
+        <span>
+          <a role="button" class="secondary" href="/reports/export/xlsx?type={{ report_type }}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">Excel</a>
+          <a role="button" class="secondary" href="/reports/export/csv?type={{ report_type }}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">CSV</a>
+          <button type="button" onclick="window.print()">Print</button>
+        </span>
+      </div>
+      <h2>Event Sales</h2>
       <table id="event-sales-table" class="striped">
         <thead><tr><th>Invoice</th><th>Date</th><th>Total</th><th>Status</th><th data-export-exclude>Receipt</th></tr></thead>
         <tbody>
@@ -35,5 +35,6 @@
       </table>
   </main>
   </div>
+   {% include "footer.html" %}
   </body>
 </html>

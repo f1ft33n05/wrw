@@ -4,27 +4,39 @@
   <div class="content-container row">
     {% include "sidebar.html" %}
     <main class="contcts col-xs-12 col-md-9">
-          <h1>{{ contact_type|title }}s</h1>
-          {% if user.role in ["admin", "manager"] %}
-          <details>
-            <summary>Add +</summary>
-            <form id="contact-create-form" data-contact-type="{{ contact_type }}">
-              <div class="names row">
-                <label class="col-xs-12 col-md-6">Name <input name="name" required></label>
-                <label class="col-xs-12 col-md-6">Email <input type="email" name="email"></label>
-              </div>
-              <div class="contact-info row">
-                <label class="col-xs-12 col-md-6">Phone <input name="phone"></label>
-                <label class="col-xs-12 col-md-6">Address <input name="address"></label>
-              </div>
-              <p id="contact-error" role="alert"></p>
-              <button type="submit">Save</button>
-            </form>
-          </details>
-          {% endif %}
+      <div class="contacts-page-header">
+        <h1>{{ contact_type|title }}s</h1>
+        {% if user.permissions.get("contacts", {}).get("can_create") %}
+        <button type="button" class="primary" data-add-contact>Add +</button>
+        {% endif %}
+      </div>
+      {% if user.permissions.get("contacts", {}).get("can_create") %}
+      <dialog id="contact-create-dialog">
+        <article>
+          <h2>Add {{ contact_type|title }}</h2>
+          <form id="contact-create-form" data-contact-type="{{ contact_type }}">
+            <div class="names row">
+              <label class="col-xs-12 col-md-6">Name <input name="name" required></label>
+              <label class="col-xs-12 col-md-6">Email <input type="email" name="email"></label>
+            </div>
+            <div class="contact-info row">
+              <label class="col-xs-12 col-md-6">Phone <input name="phone"></label>
+              <label class="col-xs-12 col-md-6">Address <input name="address"></label>
+            </div>
+            <p id="contact-error" role="alert"></p>
+            <footer class="row">
+              <button type="button" class="secondary col-xs-12 col-md-2" data-cancel-contact-create>Cancel</button>
+              <div class="spacer col-xs-12 col-md-1"></div>
+              <button type="submit" class="col-xs-12 col-md-2" id="create-contact-submit">Save</button>
+              <div class="spacer col-xs-12 col-md-7"></div>
+            </footer>
+          </form>
+        </article>
+      </dialog>
+      {% endif %}
           <table class="striped">
             <thead>
-              <tr><th>Name</th><th>Email</th><th>Phone</th><th>Address</th><th>Outstanding balance</th>{% if user.role in ["admin", "manager"] %}<th>Actions</th>{% endif %}</tr>
+              <tr><th>Name</th><th>Email</th><th>Phone</th><th>Address</th><th>Outstanding balance</th>{% if user.permissions.get("contacts", {}).get("can_edit") or user.permissions.get("contacts", {}).get("can_delete") %}<th>Actions</th>{% endif %}</tr>
             </thead>
             <tbody>
               {% for contact in contacts %}
@@ -34,7 +46,7 @@
                 <td>{{ contact.phone or "—" }}</td>
                 <td>{{ contact.address or "—" }}</td>
                 <td>{{ contact_balances[contact.id]|money }}</td>
-                {% if user.role in ["admin", "manager"] %}
+                {% if user.permissions.get("contacts", {}).get("can_edit") or user.permissions.get("contacts", {}).get("can_delete") %}
                 <td>
                   {% if contact_type == "reseller" %}
                   <a role="button" class="secondary" href="/resellers/{{ contact.id }}/statement">Statement</a>
@@ -42,24 +54,28 @@
                   {% if contact_type == "supplier" %}
                   <a role="button" class="secondary" href="/suppliers/{{ contact.id }}/statement">Statement</a>
                   {% endif %}
+                  {% if user.permissions.get("contacts", {}).get("can_edit") %}
                   <button type="button" data-edit-contact
                     data-contact-id="{{ contact.id }}"
                     data-contact-name="{{ contact.name }}"
                     data-contact-email="{{ contact.email or '' }}"
                     data-contact-phone="{{ contact.phone or '' }}"
                     data-contact-address="{{ contact.address or '' }}">Edit</button>
+                  {% endif %}
+                  {% if user.permissions.get("contacts", {}).get("can_delete") %}
                   <button type="button" class="pico-background-red-700" data-delete-contact
                     data-contact-id="{{ contact.id }}"
                     data-contact-name="{{ contact.name }}">Delete</button>
+                  {% endif %}
                 </td>
                 {% endif %}
               </tr>
               {% else %}
-              <tr><td colspan="{% if user.role in ['admin', 'manager'] %}6{% else %}5{% endif %}">No {{ contact_type }} contacts found.</td></tr>
+              <tr><td colspan="{% if user.permissions.get('contacts', {}).get('can_edit') or user.permissions.get('contacts', {}).get('can_delete') %}6{% else %}5{% endif %}">No {{ contact_type }} contacts found.</td></tr>
               {% endfor %}
             </tbody>
           </table>
-          {% if user.role in ["admin", "manager"] %}
+          {% if user.permissions.get("contacts", {}).get("can_edit") %}
           <dialog id="contact-edit-dialog">
             <article>
               <h2>Edit {{ contact_type }}</h2>
@@ -91,5 +107,6 @@
   <script src="{{ url_for('static', path='js/contacts.js') }}"></script>
   </div>
   </div>
+   {% include "footer.html" %}
 </body>
 </html>

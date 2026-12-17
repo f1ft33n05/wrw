@@ -5,36 +5,48 @@
     {% include "sidebar.html" %}
     <div class="col-xs-12 col-md-9">
       <main class="items-page">
-          <h1>Items</h1>
-          {% if user.role in ["admin", "manager"] %}
-          <article class="item-create-form-container">
-              <details>
-                  <summary>Add +</summary>
-                  <form id="item-create-form">
-                    <div class="row">
-                      <label class="col-md-4">Name <input name="name" required></label>
-                      <label class="col-md-4">Barcode <input name="barcode" required></label>
-                      <label class="col-md-4">Category <select name="category_id"><option value="">Uncategorised</option>{% for category in categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}</select></label>
-                    
-                    </div>
-                    <div class="row">
-                      <label class="col-md-4">Unit <input name="unit" required></label>
-                    <label class="col-md-4">Initial quantity <input name="quantity" type="number" step="0.01" min="0" value="0"></label>
-                    <label class="col-md-4">Purchase price <input name="purchase_price" type="number" step="0.01" min="0" required></label>
-                    
-                    </div>
-                    <div class="row">
-                      <label class="col-md-4">Wholesale price <input name="selling_price_wholesale" type="number" step="0.01" min="0" required></label>
-                    <label class="col-md-4">Retail price <input name="selling_price_retail" type="number" step="0.01" min="0" required></label>
-                    <label class="col-md-4">Wholesale threshold <input name="wholesale_threshold" type="number" step="0.01" min="0.01" value="6"></label>
-                    
-                    </div>
-                    <p id="item-create-error" role="alert"></p>
-                    <button>Add Item</button>
-                  </form>
-              </details>
-          </article>
+        <header class="row">
+          <section class="title col-xs-12 col-md-3">
+              <h1>Items</h1>
+          </section>
+          <span class="spacer col-xs-12 col-md-8"></span>
+          {% if user.permissions.get("items", {}).get("can_create") %}
+          <button class="primary col-xs-12 col-md-1" type="button" data-add-item>Add +</button>
           {% endif %}
+      </header>
+
+
+        {% if user.permissions.get("items", {}).get("can_create") %}
+        <dialog id="item-create-dialog">
+          <article>
+            <h2>Add Item</h2>
+            <form id="item-create-form">
+              <div class="row">
+                <label class="col-xs-12 col-md-4">Name <input name="name" required></label>
+                <label class="col-xs-12 col-md-4">Barcode <input name="barcode" required></label>
+                <label class="col-xs-12 col-md-4">Category <select name="category_id"><option value="">Uncategorised</option>{% for category in categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}</select></label>
+              </div>
+              <div class="row">
+                <label class="col-xs-12 col-md-4">Unit <input name="unit" required></label>
+                <label class="col-xs-12 col-md-4">Initial quantity <input name="quantity" type="number" step="0.01" min="0" value="0"></label>
+                <label class="col-xs-12 col-md-4">Purchase price <input name="purchase_price" type="number" step="0.01" min="0" required></label>
+              </div>
+              <div class="row">
+                <label class="col-xs-12 col-md-4">Wholesale price <input name="selling_price_wholesale" type="number" step="0.01" min="0" required></label>
+                <label class="col-xs-12 col-md-4">Retail price <input name="selling_price_retail" type="number" step="0.01" min="0" required></label>
+                <label class="col-xs-12 col-md-4">Wholesale threshold <input name="wholesale_threshold" type="number" step="0.01" min="0.01" value="6"></label>
+              </div>
+              <p id="item-create-error" role="alert"></p>
+              <footer class="row">
+                <button type="button" class="secondary col-xs-12 col-md-2" data-cancel-item-create>Cancel</button>
+                <div class="spacer col-xs-12 col-md-1"></div>
+                <button type="submit" class="col-xs-12 col-md-2" id="create-item-submit">Save</button>
+                <div class="spacer col-xs-12 col-md-7"></div>
+              </footer>
+            </form>
+          </article>
+        </dialog>
+        {% endif %}
           <div class="overflow-auto">
             <table class="striped all-items-list">
               <thead>
@@ -62,10 +74,14 @@
                 <td>{{ item.selling_price_wholesale }}</td>
                 <td>{{ item.selling_price_retail }}</td>
                 <td>
-                  <button type="button" data-view-item data-id="{{ item.id }}" data-name="{{ item.name }}" data-barcode="{{ item.barcode }}" data-category="{{ item.category_id or '' }}" data-unit="{{ item.unit }}" data-quantity="{{ item.quantity }}" data-purchase="{{ item.purchase_price }}" data-wholesale="{{ item.selling_price_wholesale }}" data-retail="{{ item.selling_price_retail }}" data-description="{{ item.description or '' }}" data-threshold="{{ item.wholesale_threshold }}">View</button>
-                  {% if user.role in ["admin", "manager"] %}
+                  <button type="button" data-view-item data-id="{{ item.id }}" data-name="{{ item.name }}" data-barcode="{{ item.barcode }}" data-category-name="{{ category_names.get(item.category_id, 'Uncategorised') }}" data-unit="{{ item.unit }}" data-quantity="{{ item.quantity }}" data-purchase="{{ item.purchase_price }}" data-wholesale="{{ item.selling_price_wholesale }}" data-retail="{{ item.selling_price_retail }}" data-description="{{ item.description or '' }}" data-threshold="{{ item.wholesale_threshold or '6' }}">View</button>
+                  {% if user.permissions.get("items", {}).get("can_edit") %}
                   <button type="button" data-edit-item data-id="{{ item.id }}" data-name="{{ item.name }}" data-barcode="{{ item.barcode }}" data-category="{{ item.category_id or '' }}" data-unit="{{ item.unit }}" data-quantity="{{ item.quantity }}" data-purchase="{{ item.purchase_price }}" data-wholesale="{{ item.selling_price_wholesale }}" data-retail="{{ item.selling_price_retail }}" data-description="{{ item.description or '' }}" data-threshold="{{ item.wholesale_threshold }}">Edit</button>
+                  {% endif %}
+                  {% if user.permissions.get("inventory", {}).get("can_edit") %}
                   <button type="button" class="pico-background-green-400" data-add-stock="{{ item.id }}">Add stock</button>
+                  {% endif %}
+                  {% if user.permissions.get("items", {}).get("can_delete") %}
                   <button type="button" class="secondary pico-background-red-700" data-delete-item="{{ item.id }}">Delete</button>
                   {% endif %}
                 </td>
@@ -78,47 +94,50 @@
             </tbody>
           </table>
           </div>
-          <dialog id="item-details-view-dialog">
+          <dialog id="item-details-view-dialog" class="item-details-dialog">
             <article>
-              <h2>Item Details</h2>
-              <p id="item-details-error" role="alert"></p>
-              <dl class="row" id="item-details-summary">
-                <dt class="col-md-3">Name</dt><dd class="col-md-8" data-detail="name"></dd>
-                <dt class="col-md-3">Barcode</dt><dd class="col-md-8" data-detail="barcode"></dd>
-                <dt class="col-md-3">Description</dt><dd class="col-md-8" data-detail="description"></dd>
-                <dt class="col-md-3">Category</dt><dd class="col-md-8" data-detail="category"></dd>
-                <dt class="col-md-3">Stock</dt><dd class="col-md-8" data-detail="stock"></dd>
-                <dt class="col-md-3">Purchase price</dt><dd class="col-md-8" data-detail="purchase_price"></dd>
-                <dt class="col-md-3">Wholesale price</dt><dd class="col-md-8" data-detail="selling_price_wholesale"></dd>
-                <dt class="col-md-3">Retail price</dt><dd class="col-md-8" data-detail="selling_price_retail"></dd>
-                <dt class="col-md-3">Wholesale threshold</dt><dd class="col-md-8" data-detail="wholesale_threshold"></dd>
+              <header class="item-details-header">
+                <div>
+                  <p class="item-details-eyebrow">AT A GLANCE</p>
+                  <h2 data-detail="name"></h2>
+                  <p class="item-details-barcode">Barcode <strong data-detail="barcode"></strong></p>
+                </div>
+                <span class="item-details-category" data-detail="category"></span>
+              </header>
+              <section class="item-details-facts" aria-label="Key item details">
+                <div class="item-detail-card item-detail-stock">
+                  <span>In stock</span>
+                  <strong data-detail="stock"></strong>
+                </div>
+                <div class="item-detail-card">
+                  <span>Retail price</span>
+                  <strong data-detail="selling_price_retail"></strong>
+                </div>
+                <div class="item-detail-card">
+                  <span>Wholesale price</span>
+                  <strong data-detail="selling_price_wholesale"></strong>
+                </div>
+                <div class="item-detail-card">
+                  <span>Purchase price</span>
+                  <strong data-detail="purchase_price"></strong>
+                </div>
+              </section>
+              <dl class="item-details-meta">
+                <div>
+                  <dt>Wholesale threshold</dt>
+                  <dd data-detail="wholesale_threshold"></dd>
+                </div>
+                <div class="item-details-description">
+                  <dt>Description</dt>
+                  <dd data-detail="description"></dd>
+                </div>
               </dl>
-              <h3>Stock history</h3>
-              <div class="overflow-auto">
-                <table class="striped">
-                  <thead><tr><th>Date</th><th>Type</th><th>Quantity</th><th>Note</th></tr></thead>
-                  <tbody id="item-details-movements"><tr><td colspan="4">Loading...</td></tr></tbody>
-                </table>
-              </div>
-              <h3>Sold lines</h3>
-              <div class="overflow-auto">
-                <table class="striped">
-                  <thead><tr><th>Date</th><th>Sale</th><th>Quantity</th><th>Unit price</th><th>Discount</th><th>Total</th><th>Payment</th></tr></thead>
-                  <tbody id="item-details-sales"><tr><td colspan="7">Loading...</td></tr></tbody>
-                </table>
-              </div>
-              <h3>Purchase lines</h3>
-              <div class="overflow-auto">
-                <table class="striped">
-                  <thead><tr><th>Date</th><th>Purchase</th><th>Quantity</th><th>Unit cost</th><th>Total</th></tr></thead>
-                  <tbody id="item-details-purchases"><tr><td colspan="5">Loading...</td></tr></tbody>
-                </table>
-              </div>
-              <footer>
+              <footer class="item-details-footer">
                 <button type="button" class="secondary" data-close-item-details>Close</button>
               </footer>
             </article>
           </dialog>
+          {% if user.permissions.get("items", {}).get("can_edit") %}
           <dialog id="item-edit-dialog">
             <article>
               <h2>Edit item</h2>
@@ -158,6 +177,8 @@
               </form>
             </article>
           </dialog>
+          {% endif %}
+          {% if user.permissions.get("inventory", {}).get("can_edit") %}
           <dialog id="stock-dialog">
             <article>
               <h2>Add stock</h2>
@@ -172,8 +193,10 @@
               </form>
             </article>
           </dialog>
+          {% endif %}
       </main>
     </div>
   </div>
 <script src="{{ url_for('static', path='js/items.js') }}"></script>
+   {% include "footer.html" %}
 </body></html>

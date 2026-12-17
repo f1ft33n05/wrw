@@ -24,7 +24,6 @@ from models import (
     ResellerAllocationRequest,
     ResellerPaymentRequest,
     ResellerReconciliationRequest,
-    Role,
 )
 from routes.auth import RoleChecker, get_current_user
 from routes.ledger_utils import (
@@ -40,7 +39,7 @@ router = APIRouter(tags=["resellers"])
 templates = Jinja2Templates(directory="templates")
 templates.env.filters["money"] = format_money
 user_dependency = Annotated[dict, Depends(get_current_user)]
-RESELLER_ACCESS = Depends(RoleChecker(Role.admin, Role.manager))
+RESELLER_ACCESS = Depends(RoleChecker(module="resellers"))
 APP_TIMEZONE = CONFIGURED_TIMEZONE
 
 
@@ -252,7 +251,7 @@ async def reseller_page(
     "/resellers/{reseller_id}/statement",
     response_class=HTMLResponse,
     dependencies=[
-        Depends(RoleChecker(Role.admin, Role.manager, Role.cashier))
+        Depends(RoleChecker(module="resellers"))
     ],
 )
 async def reseller_statement(
@@ -488,7 +487,7 @@ async def create_reseller_allocation(
 @router.post(
     "/reseller_pg/reconcile",
     status_code=status.HTTP_201_CREATED,
-    dependencies=[RESELLER_ACCESS],
+    dependencies=[Depends(RoleChecker(module="resellers", action="can_edit"))],
 )
 async def reconcile_reseller(
     payload: ResellerReconciliationRequest,

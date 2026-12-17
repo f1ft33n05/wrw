@@ -6,6 +6,11 @@ const posError = document.querySelector("#pos-error");
 const cart = new Map();
 let checkoutIdempotencyKey = null;
 let checkoutIdempotencyPayload = null;
+const receiptPrintNotice = sessionStorage.getItem("pos-receipt-print-notice");
+if (receiptPrintNotice) {
+    sessionStorage.removeItem("pos-receipt-print-notice");
+    if (posError) posError.textContent = receiptPrintNotice;
+}
 
 function createIdempotencyKey() {
     if (globalThis.crypto && typeof globalThis.crypto.randomUUID === "function") {
@@ -500,6 +505,11 @@ async function checkoutSale(paymentMethod, payments = null) {
         button.disabled = false;
         return;
     }
+    const receiptPrintWindow = window.open("about:blank", "_blank");
+    if (!receiptPrintWindow) {
+        posError.textContent = "Allow pop-ups to print the receipt before completing the sale.";
+        return;
+    }
     button.disabled = true;
 
     const payload = {
@@ -554,8 +564,18 @@ async function checkoutSale(paymentMethod, payments = null) {
                 }
             }
         }
-        window.location.assign(result.receipt_url);
+        if (receiptPrintWindow.closed) {
+            sessionStorage.setItem(
+                "pos-receipt-print-notice",
+                "Sale completed, but the receipt window was closed. Reprint it from the sales list.",
+            );
+        } else {
+            receiptPrintWindow.location.replace(`/sales/${result.invoice_id}/receipt/print`);
+            receiptPrintWindow.focus();
+        }
+        window.location.reload();
     } catch (error) {
+        if (!receiptPrintWindow.closed) receiptPrintWindow.close();
         posError.textContent = error.message;
     } finally {
         button.disabled = false;

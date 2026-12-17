@@ -8,8 +8,8 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from database import db_dependency
-from database_models import Contact, Invoices, Item, Payments, Quotations
-from models import DocumentRequest, Role
+from database_models import Contact, Invoices, Item, Payments, Quotations, SalesTxn
+from models import DocumentRequest
 from routes.auth import RoleChecker, get_current_user
 from routes.ledger_utils import decimal_value, format_money, money
 from config import CURRENCY_CODE
@@ -20,7 +20,10 @@ router = APIRouter(tags=["documents"])
 templates = Jinja2Templates(directory="templates")
 templates.env.filters["money"] = format_money
 user_dependency = Annotated[dict, Depends(get_current_user)]
-DOCUMENT_ACCESS = Depends(RoleChecker(Role.admin, Role.manager))
+QUOTATION_ACCESS = Depends(RoleChecker(module="quotations"))
+INVOICE_ACCESS = Depends(RoleChecker(module="invoices"))
+QUOTATION_EDIT_ACCESS = Depends(RoleChecker(module="quotations", action="can_edit"))
+INVOICE_CREATE_ACCESS = Depends(RoleChecker(module="invoices", action="can_create"))
 
 
 def _line_snapshot(db, line) -> dict:
@@ -87,7 +90,15 @@ def _document_issue_date(document) -> str | None:
         return created_at[:10] if len(created_at) >= 10 else created_at
 
 
-@router.get("/quotations", response_class=HTMLResponse, dependencies=[DOCUMENT_ACCESS])
+def _manual_invoice_query(db):
+    return db.query(Invoices).filter(
+        ~db.query(SalesTxn.id)
+        .filter(SalesTxn.invoice_id == Invoices.id)
+        .exists()
+    )
+
+
+@router.get("/quotations", response_class=HTMLResponse, dependencies=[QUOTATION_ACCESS])
 async def quotations_page(request: Request, user: user_dependency, db: db_dependency):
     items = db.query(Item).order_by(Item.name).all()
     customers = db.query(Contact).filter(Contact.contact_type == "customer").order_by(Contact.name).all()
@@ -103,7 +114,7 @@ async def quotations_page(request: Request, user: user_dependency, db: db_depend
     })
 
 
-@router.post("/quotations", dependencies=[DOCUMENT_ACCESS])
+@router.post("/quotations", dependencies=[QUOTATION_ACCESS])
 async def create_quotation(payload: DocumentRequest, user: user_dependency, db: db_dependency):
     customer = db.query(Contact).filter(Contact.id == payload.customer_id, Contact.contact_type == "customer").first()
     if customer is None:
@@ -140,9 +151,9 @@ async def create_quotation(payload: DocumentRequest, user: user_dependency, db: 
     }
 
 
-@router.get("/invoices", response_class=HTMLResponse, dependencies=[DOCUMENT_ACCESS])
+@router.get("/invoices", response_class=HTMLResponse, dependencies=[INVOICE_ACCESS])
 async def invoices_page(request: Request, user: user_dependency, db: db_dependency):
-    invoices = db.query(Invoices).order_by(Invoices.id.desc()).all()
+    invoices = _manual_invoice_query(db).order_by(Invoices.id.desc()).all()
     items = db.query(Item).order_by(Item.name).all()
     customers = db.query(Contact).filter(Contact.contact_type == "customer").order_by(Contact.name).all()
     customer_names = {customer.id: customer.name for customer in customers}
@@ -156,7 +167,7 @@ async def invoices_page(request: Request, user: user_dependency, db: db_dependen
     })
 
 
-@router.post("/invoices", dependencies=[DOCUMENT_ACCESS])
+@router.post("/invoices", dependencies=[INVOICE_ACCESS])
 async def create_invoice(payload: DocumentRequest, user: user_dependency, db: db_dependency):
     customer = db.query(Contact).filter(Contact.id == payload.customer_id, Contact.contact_type == "customer").first()
     if customer is None:
@@ -193,7 +204,10 @@ async def create_invoice(payload: DocumentRequest, user: user_dependency, db: db
     }
 
 
-@router.post("/quotations/{quotation_id}/convert", dependencies=[DOCUMENT_ACCESS])
+@router.post(
+    "/quotations/{quotation_id}/convert",
+    dependencies=[QUOTATION_EDIT_ACCESS, INVOICE_CREATE_ACCESS],
+)
 async def convert_quotation(quotation_id: int, user: user_dependency, db: db_dependency):
     quotation = db.query(Quotations).filter(Quotations.id == quotation_id).first()
     if quotation is None:
@@ -234,7 +248,10 @@ def _render_document(request, user, db, model, document_id, document_type):
     document = db.query(model).filter(model.id == document_id).first()
     if document is None:
         raise HTTPException(status_code=404, detail=f"{document_type.title()} not found")
-    documents = db.query(model).order_by(model.id.desc()).all()
+    documents_query = (
+        _manual_invoice_query(db) if model is Invoices else db.query(model)
+    )
+    documents = documents_query.order_by(model.id.desc()).all()
     customer_ids = {row.customer_id for row in documents if row.customer_id is not None}
     customers = (
         db.query(Contact).filter(Contact.id.in_(customer_ids)).all()
@@ -320,11 +337,11 @@ def _render_document(request, user, db, model, document_id, document_type):
     })
 
 
-@router.get("/quotations/{document_id}/print", response_class=HTMLResponse, dependencies=[DOCUMENT_ACCESS])
+@router.get("/quotations/{document_id}/print", response_class=HTMLResponse, dependencies=[QUOTATION_ACCESS])
 async def print_quotation(document_id: int, request: Request, user: user_dependency, db: db_dependency):
     return _render_document(request, user, db, Quotations, document_id, "quotation")
 
 
-@router.get("/invoices/{document_id}/print", response_class=HTMLResponse, dependencies=[DOCUMENT_ACCESS])
+@router.get("/invoices/{document_id}/print", response_class=HTMLResponse, dependencies=[INVOICE_ACCESS])
 async def print_invoice(document_id: int, request: Request, user: user_dependency, db: db_dependency):
     return _render_document(request, user, db, Invoices, document_id, "invoice")

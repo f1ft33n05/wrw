@@ -26,7 +26,7 @@ from database_models import (
     StockMvt,
 )
 from database import db_dependency
-from models import CreateItemRequest, CategoryRequest, DiscountRequest, Role, StockAdjustmentRequest
+from models import CreateItemRequest, CategoryRequest, DiscountRequest, StockAdjustmentRequest
 from routes.auth import RoleChecker, get_current_user
 from config import APP_TIMEZONE as CONFIGURED_TIMEZONE
 from event_stock import parse_event_start_timestamp, return_expired_event_stock
@@ -38,7 +38,8 @@ router = APIRouter(
 )
 templates = Jinja2Templates(directory="templates")
 user_dependency = Annotated[dict, Depends(get_current_user)]
-MANAGEMENT_ACCESS = Depends(RoleChecker(Role.admin, Role.manager))
+ITEM_ACCESS = Depends(RoleChecker(module="items"))
+INVENTORY_EDIT_ACCESS = Depends(RoleChecker(module="inventory", action="can_edit"))
 APP_TIMEZONE = CONFIGURED_TIMEZONE
 
 def serialize_timestamp(value: datetime | str | None) -> str | None:
@@ -56,7 +57,7 @@ def serialize_timestamp(value: datetime | str | None) -> str | None:
 @router.get(
     "/catalogue",
     response_model=list[CreateItemRequest],
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager, Role.cashier))],
+    dependencies=[ITEM_ACCESS],
 )
 async def list_items(
     db: db_dependency,
@@ -126,7 +127,7 @@ def list_catalogue(db, event_id: int | None = None):
         for item in items
     ]
 
-@router.get("/{item_id}/discount", dependencies=[Depends(RoleChecker(Role.admin, Role.manager, Role.cashier))])
+@router.get("/{item_id}/discount", dependencies=[ITEM_ACCESS])
 async def item_discount(item_id: int, db: db_dependency):
     item = db.query(Item).filter(Item.id == item_id).first()
     if not item:
@@ -138,8 +139,8 @@ async def item_discount(item_id: int, db: db_dependency):
     return {"percentage": discount.percentage if discount else "0"}
 
 
-@router.get("", response_class=HTMLResponse)
-@router.get("/", response_class=HTMLResponse)
+@router.get("", response_class=HTMLResponse, dependencies=[ITEM_ACCESS])
+@router.get("/", response_class=HTMLResponse, dependencies=[ITEM_ACCESS])
 async def items_page(request: Request, user: user_dependency, db: db_dependency):
     items = db.query(Item).order_by(Item.name).all()
     categories = db.query(ItemCategory).order_by(ItemCategory.name).all()
@@ -152,7 +153,7 @@ async def items_page(request: Request, user: user_dependency, db: db_dependency)
     })
 
 
-@router.post("/adjust-stock/{item_id}", status_code=status.HTTP_201_CREATED, dependencies=[MANAGEMENT_ACCESS])
+@router.post("/adjust-stock/{item_id}", status_code=status.HTTP_201_CREATED, dependencies=[INVENTORY_EDIT_ACCESS])
 async def adjust_stock(item_id: int, payload: StockAdjustmentRequest, db: db_dependency, user: user_dependency):
     item = db.query(Item).filter(Item.id == item_id).first()
     if not item:
@@ -168,7 +169,7 @@ async def adjust_stock(item_id: int, payload: StockAdjustmentRequest, db: db_dep
 
 @router.get(
     "/{item_id}/details",
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager, Role.cashier))],
+    dependencies=[ITEM_ACCESS],
 )
 async def item_details(item_id: int, db: db_dependency):
     item = db.query(Item).filter(Item.id == item_id).first()
@@ -250,8 +251,8 @@ async def item_details(item_id: int, db: db_dependency):
     }
 
 
-@router.get("/categories", response_class=HTMLResponse)
-@router.get("/categories/manage", response_class=HTMLResponse, include_in_schema=False)
+@router.get("/categories", response_class=HTMLResponse, dependencies=[ITEM_ACCESS])
+@router.get("/categories/manage", response_class=HTMLResponse, dependencies=[ITEM_ACCESS], include_in_schema=False)
 async def categories_page(request: Request, user: user_dependency, db: db_dependency):
     categories = db.query(ItemCategory).order_by(ItemCategory.name).all()
     return templates.TemplateResponse(request, "categories.html", {
@@ -259,7 +260,7 @@ async def categories_page(request: Request, user: user_dependency, db: db_depend
     })
 
 
-@router.get("/discounts", response_class=HTMLResponse)
+@router.get("/discounts", response_class=HTMLResponse, dependencies=[ITEM_ACCESS])
 async def discounts_page(request: Request, user: user_dependency, db: db_dependency):
     discounts = db.query(ItemDiscount).order_by(ItemDiscount.name).all()
     categories = db.query(ItemCategory).order_by(ItemCategory.name).all()
@@ -282,7 +283,7 @@ async def discounts_page(request: Request, user: user_dependency, db: db_depende
     })
 
 
-@router.post("/categories", status_code=201, dependencies=[MANAGEMENT_ACCESS])
+@router.post("/categories", status_code=201, dependencies=[ITEM_ACCESS])
 async def create_category(payload: CategoryRequest, db: db_dependency):
     if db.query(ItemCategory).filter(ItemCategory.name.ilike(payload.name.strip())).first():
         raise HTTPException(status_code=409, detail="A category with that name already exists")
@@ -294,7 +295,7 @@ async def create_category(payload: CategoryRequest, db: db_dependency):
     return {"id": category.id, "name": category.name}
 
 
-@router.put("/categories/{category_id}", dependencies=[MANAGEMENT_ACCESS])
+@router.put("/categories/{category_id}", dependencies=[ITEM_ACCESS])
 async def update_category(category_id: int, payload: CategoryRequest, db: db_dependency):
     category = db.query(ItemCategory).filter(ItemCategory.id == category_id).first()
     if not category:
@@ -306,7 +307,7 @@ async def update_category(category_id: int, payload: CategoryRequest, db: db_dep
     return {"id": category.id, "name": category.name}
 
 
-@router.delete("/categories/{category_id}", status_code=204, dependencies=[MANAGEMENT_ACCESS])
+@router.delete("/categories/{category_id}", status_code=204, dependencies=[ITEM_ACCESS])
 async def delete_category(category_id: int, db: db_dependency):
     category = db.query(ItemCategory).filter(ItemCategory.id == category_id).first()
     if not category:
@@ -317,7 +318,7 @@ async def delete_category(category_id: int, db: db_dependency):
     db.commit()
 
 
-@router.post("/discounts", status_code=201, dependencies=[MANAGEMENT_ACCESS])
+@router.post("/discounts", status_code=201, dependencies=[ITEM_ACCESS])
 async def create_discount(payload: DiscountRequest, db: db_dependency):
     if payload.discount_type == "item":
         target = db.query(Item).filter(Item.id == payload.target_id).first()
@@ -342,12 +343,19 @@ async def create_discount(payload: DiscountRequest, db: db_dependency):
     return {"id": discount.id}
 
 
-@router.get("/import/page", response_class=HTMLResponse)
+@router.get(
+    "/import/page",
+    response_class=HTMLResponse,
+    dependencies=[Depends(RoleChecker(module="items", action="can_create"))],
+)
 async def import_page(request: Request, user: user_dependency):
     return templates.TemplateResponse(request, "items_import.html", {"user": user})
 
 
-@router.get("/import/template", dependencies=[MANAGEMENT_ACCESS])
+@router.get(
+    "/import/template",
+    dependencies=[Depends(RoleChecker(module="items", action="can_create"))],
+)
 async def download_import_template():
     workbook = Workbook()
     sheet = workbook.active
@@ -384,7 +392,7 @@ async def download_import_template():
     )
 
 
-@router.post("/import", dependencies=[MANAGEMENT_ACCESS])
+@router.post("/import", dependencies=[Depends(RoleChecker(module="items", action="can_create"))])
 async def import_items(file: UploadFile = File(...), db: db_dependency = None):
     if not file.filename.lower().endswith((".xlsx", ".xlsm")):
         raise HTTPException(status_code=422, detail="Upload an Excel .xlsx or .xlsm file")
@@ -450,7 +458,7 @@ async def import_items(file: UploadFile = File(...), db: db_dependency = None):
 @router.post(
     "/create",
     status_code=201,
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager))],
+    dependencies=[Depends(RoleChecker(module="items", action="can_create"))],
 )
 async def create_item(db: db_dependency, create_item_request: CreateItemRequest):
     create_item_model = Item(
@@ -474,7 +482,7 @@ async def create_item(db: db_dependency, create_item_request: CreateItemRequest)
 @router.get(
     "/{item_id}",
     response_model=CreateItemRequest,
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager, Role.cashier))],
+    dependencies=[ITEM_ACCESS],
 )
 async def get_item(item_id: int, db: db_dependency):
     item = db.query(Item).filter(Item.id == item_id).first()
@@ -499,7 +507,7 @@ async def get_item(item_id: int, db: db_dependency):
 @router.put(
     "/{item_id}",
     response_model=CreateItemRequest,
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager))],
+    dependencies=[Depends(RoleChecker(module="items", action="can_edit"))],
 )
 async def update_item(item_id: int, update_item_request: CreateItemRequest, db: db_dependency):
     item = db.query(Item).filter(Item.id == item_id).first()
@@ -539,7 +547,7 @@ async def update_item(item_id: int, update_item_request: CreateItemRequest, db: 
 @router.delete(
     "/{item_id}",
     status_code=204,
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager))],
+    dependencies=[Depends(RoleChecker(module="items", action="can_delete"))],
 )
 async def delete_item(item_id: int, db: db_dependency):
     item = db.query(Item).filter(Item.id == item_id).first()

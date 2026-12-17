@@ -6,7 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from database_models import Base, Contact, Events, Invoices, Item, Payments, SalesTxn
+from database_models import Base, Contact, Events, Invoices, Item, Payments, SalesTxn, User
 from routes import sales
 
 
@@ -29,6 +29,9 @@ def test_sales_list_provides_filter_metadata_and_column_totals(db, monkeypatch):
     event = Events(name="Test event", status="active")
     db.add_all([customer, event])
     db.flush()
+    cashier = User(name="Test cashier", username="cashier")
+    db.add(cashier)
+    db.flush()
     invoice = Invoices(
         customer_id=customer.id,
         event_id=event.id,
@@ -39,6 +42,18 @@ def test_sales_list_provides_filter_metadata_and_column_totals(db, monkeypatch):
     db.add(invoice)
     db.flush()
     db.add_all([
+        SalesTxn(
+            invoice_id=invoice.id,
+            quantity="2",
+            added_by=cashier.id,
+            location="store",
+        ),
+        SalesTxn(
+            invoice_id=invoice.id,
+            quantity="1",
+            added_by=cashier.id,
+            location="store",
+        ),
         Payments(
             invoice_id=invoice.id,
             amount="20.00",
@@ -71,6 +86,9 @@ def test_sales_list_provides_filter_metadata_and_column_totals(db, monkeypatch):
     assert context["status_options"] == ["partial"]
     assert context["sales"][0]["event_id"] == str(event.id)
     assert context["sales"][0]["created_at_iso"].startswith("2026-11-10")
+    assert context["sales"][0]["location"] == "Test event"
+    assert context["sales"][0]["total_items"] == 3
+    assert context["sales"][0]["added_by"] == "Test cashier"
 
 
 def test_sales_history_is_paginated_and_groups_invoice_lines(db):

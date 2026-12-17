@@ -26,7 +26,6 @@ from database import get_db, db_dependency
 from starlette import status
 from typing import Annotated
 from models import CreateContactRequest
-from models import Role
 from routes.auth import RoleChecker, get_current_user
 from routes.ledger_utils import decimal_value, format_money
 from config import APP_TIMEZONE as CONFIGURED_TIMEZONE
@@ -43,7 +42,7 @@ APP_TIMEZONE = CONFIGURED_TIMEZONE
 @pages_router.get(
     "/suppliers/{supplier_id}/statement",
     response_class=HTMLResponse,
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager, Role.cashier))],
+    dependencies=[Depends(RoleChecker(module="contacts"))],
 )
 async def supplier_statement(
     supplier_id: int,
@@ -236,17 +235,17 @@ def contact_balance(db, contact: Contact) -> Decimal:
 @pages_router.get(
     "/customers",
     response_class=HTMLResponse,
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager, Role.cashier))],
+    dependencies=[Depends(RoleChecker(module="contacts"))],
 )
 @pages_router.get(
     "/suppliers",
     response_class=HTMLResponse,
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager, Role.cashier))],
+    dependencies=[Depends(RoleChecker(module="contacts"))],
 )
 @pages_router.get(
     "/resellers",
     response_class=HTMLResponse,
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager, Role.cashier))],
+    dependencies=[Depends(RoleChecker(module="contacts"))],
 )
 async def contact_category_page(
     request: Request,
@@ -281,7 +280,7 @@ async def contact_category_page(
 @router.get(
     "/",
     response_model=list[CreateContactRequest],
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager, Role.cashier))],
+    dependencies=[Depends(RoleChecker(module="contacts"))],
 )
 async def list_contacts(db: db_dependency, contact_type: str | None = None):
     query = db.query(Contact)
@@ -308,7 +307,7 @@ async def list_contacts(db: db_dependency, contact_type: str | None = None):
 @router.post(
     "/create",
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager))],
+    dependencies=[Depends(RoleChecker(module="contacts"))],
 )
 async def create_contact(db: db_dependency, create_contact_request: CreateContactRequest):
     create_contact_model = Contact(
@@ -347,7 +346,7 @@ async def create_contact(db: db_dependency, create_contact_request: CreateContac
 @router.get(
     "/{contact_id}",
     response_model=CreateContactRequest,
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager, Role.cashier))],
+    dependencies=[Depends(RoleChecker(module="contacts"))],
 )
 async def get_contact(contact_id: int, db: db_dependency):
     contact = db.query(Contact).filter(Contact.id == contact_id).first()
@@ -368,7 +367,7 @@ async def get_contact(contact_id: int, db: db_dependency):
 @router.put(
     "/{contact_id}",
     response_model=CreateContactRequest,
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager))],
+    dependencies=[Depends(RoleChecker(module="contacts"))],
 )
 async def update_contact(contact_id: int, update_contact_request: CreateContactRequest, db: db_dependency):
     contact = db.query(Contact).filter(Contact.id == contact_id).first()
@@ -413,7 +412,7 @@ async def update_contact(contact_id: int, update_contact_request: CreateContactR
 @router.delete(
     "/{contact_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager))],
+    dependencies=[Depends(RoleChecker(module="contacts"))],
 )
 async def delete_contact(contact_id: int, db: db_dependency):
     contact = db.query(Contact).filter(Contact.id == contact_id).first()

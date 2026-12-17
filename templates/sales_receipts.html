@@ -10,11 +10,11 @@
       <button type="button" class="secondary" data-export-action="csv" data-export-target="#receipts-table" data-export-name="Receipts">CSV</button>
       <button type="button" class="secondary" data-export-action="print" data-export-target="#receipts-table">Print</button>
     </nav>
-    <table id="receipts-table" class="striped">
-      <thead><tr><th>Receipt / Invoice</th><th>Customer</th><th>Date</th><th>Total</th><th data-export-exclude>Action</th></tr></thead>
+    <table id="receipts-table" class="striped sales-data-table">
+      <thead><tr><th data-export-exclude>Action</th><th>Date</th><th>Receipt / Invoice</th><th>Customer</th><th>Total</th></tr></thead>
       <tbody>
         {% for receipt in receipts %}
-        <tr><td>{{ receipt.document_number }}</td><td>{{ receipt.customer }}</td><td>{{ receipt.created_at }}</td><td>{{ receipt.total|money }}</td><td data-export-exclude><a href="{{ receipt.receipt_url }}">View receipt</a></td></tr>
+        <tr><td data-label="Action" data-export-exclude><a href="{{ receipt.receipt_url }}">View receipt</a></td><td data-label="Date">{{ receipt.created_at }}</td><td data-label="Receipt / Invoice">{{ receipt.document_number }}</td><td data-label="Customer">{{ receipt.customer }}</td><td data-label="Total">{{ receipt.total|money }}</td></tr>
         {% else %}
         <tr><td colspan="5">No receipts found.</td></tr>
         {% endfor %}
@@ -22,5 +22,6 @@
     </table>
   </main>
 </div>
+   {% include "footer.html" %}
 </body>
 </html>

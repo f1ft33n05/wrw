@@ -5,6 +5,7 @@
     {% include "sidebar.html" %}
     <main class="contcts col-xs-12 col-md-9">
         <h1 class="document-list-title">All {{ document_type|title }}s</h1>
+    {% if user.permissions.get("quotations" if document_type == "quotation" else "invoices", {}).get("can_create") %}
     <details class="document-create-accordion">
       <summary class="document-create-trigger">
         <span class="document-create-trigger-icon" aria-hidden="true">+</span>
@@ -91,6 +92,7 @@
         </div>
       </form>
     </details>
+    {% endif %}
     <template id="document-line-template">
       <tr>
         <td><select name="item_id" aria-label="Item"><option value="">Custom item</option>{% for item in items %}<option value="{{ item.id }}" data-name="{{ item.name }}" data-price="{{ item.selling_price_retail }}">{{ item.name }}</option>{% endfor %}</select></td>
@@ -115,7 +117,7 @@
           <td>{{ document.total_price|money }}</td>
           <td data-export-exclude>
             <a role="button" class="secondary" href="/{{ document_type }}s/{{ document.id }}/print">View / Print</a>
-            {% if document_type == "quotation" %}<button type="button" data-convert-quotation="{{ document.id }}">Convert to Invoice</button>{% endif %}
+            {% if document_type == "quotation" and user.permissions.get("quotations", {}).get("can_edit") and user.permissions.get("invoices", {}).get("can_create") %}<button type="button" data-convert-quotation="{{ document.id }}">Convert to Invoice</button>{% endif %}
           </td>
         </tr>
         {% else %}

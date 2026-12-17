@@ -6,8 +6,10 @@ form.addEventListener("submit", async event => {
     const response = await fetch("/items/import", { method: "POST", credentials: "same-origin", body: new FormData(form) });
     const result = await response.json();
     if (!response.ok) throw new Error(result.detail || "Import failed");
-    let message = `Imported: ${result.created} created, ${result.updated} updated, ${result.skipped} skipped.`;
-    if (result.errors?.length) message += ` Errors: ${result.errors.join("; ")}`;
-    document.querySelector("#import-result").textContent = message;
+    const message = `Import complete: ${result.created} created, ${result.updated} updated, ${result.skipped} skipped.`;
+    window.appFlash.show(message, result.errors?.length ? "warning" : result.updated ? "updated" : "created");
+    document.querySelector("#import-result").textContent = result.errors?.length
+      ? `Rows not imported: ${result.errors.join("; ")}`
+      : "";
   } catch (error) { document.querySelector("#import-error").textContent = error.message; }
 });

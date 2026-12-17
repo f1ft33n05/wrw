@@ -4,8 +4,9 @@
   @media print {
     .no-print, .content-container > aside { display: none !important; }
     .content-container { display: block; margin: 0; padding: 0; }
-    .content-container > main { display: block; max-width: none; padding: 0; width: 100%; }
-    .document-preview { flex: none; width: 210mm; max-width: none; padding: 4rem; }
+    .content-container > main { display: block !important; max-width: none !important; padding: 0 !important; width: 100% !important; }
+    #document-preview { box-sizing: border-box !important; display: block !important; flex: none !important; width: 100% !important; max-width: none !important; padding: 4rem; }
+    #document-preview .document-lines { box-sizing: border-box; display: table !important; width: 100% !important; min-width: 100% !important; max-width: none !important; table-layout: fixed !important; }
     .A4-document-letterhead {
       display: flex;
     }
@@ -14,9 +15,16 @@
   .letterhead { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #222; padding-bottom:10px; margin-bottom:20px; }
   .letterhead img { width:190px; }
   .document-meta { text-align:right; }
-  .document-lines { font-size:.85rem; }
+  .document-lines { width:100%; min-width:100%; table-layout:fixed; font-size:.85rem; }
+  .document-lines th:first-child, .document-lines td:first-child { width:5%; }
+  .document-lines th:nth-child(2), .document-lines td:nth-child(2) { width:37%; }
+  .document-lines th:nth-child(3), .document-lines td:nth-child(3) { width:10%; }
+  .document-lines th:nth-child(4), .document-lines td:nth-child(4) { width:16%; }
+  .document-lines th:nth-child(5), .document-lines td:nth-child(5) { width:14%; }
+  .document-lines th:nth-child(6), .document-lines td:nth-child(6) { width:18%; }
   .document-lines thead{ font-size:1.5rem; }
   .amount { text-align:right; white-space:nowrap; }
+  .document-totals { clear:both; display:block; margin-top:1rem; text-align:right; width:100%; }
 </style>
 <body>
   {% include "navbar.html" %}
@@ -25,11 +33,13 @@
     <main class="col-xs-12 col-md-9 row">
       {% include "preview_list.html" %}
       <article id="document-preview" class="document-preview col-xs-12 col-md-9">
-        <nav class="no-print table-export-actions" aria-label="Export document">
-          <button type="button" data-export-action="excel" data-export-target="#document-preview" data-export-name="{{ display_document_number }}">Excel</button>
-          <button type="button" class="secondary" data-export-action="csv" data-export-target="#document-preview" data-export-name="{{ display_document_number }}">CSV</button>
-          <button type="button" class="secondary" data-export-action="print" data-export-target="#document-preview">Print</button>
-        </nav>
+        <div class="report-actions document-export-actions no-print" role="group" aria-label="Export document">
+          <span>
+            <button type="button" class="secondary" data-export-action="excel" data-export-target="#document-preview" data-export-name="{{ display_document_number }}">Excel</button>
+            <button type="button" class="secondary" data-export-action="csv" data-export-target="#document-preview" data-export-name="{{ display_document_number }}">CSV</button>
+            <button type="button" data-export-action="print" data-export-target="#document-preview">Print</button>
+          </span>
+        </div>
         <!-- <div class="letterhead">
           <img src="{{ url_for('static', path='images/wrw-dark.png') }}" alt="We are Wines">
           <div class="document-meta">
@@ -73,17 +83,18 @@
             {% endif %}
           </div>
         </div>
+        <h1 style="text-align: center; margin-bottom: 2rem;">{{ document_type|upper }}</h1>
         <table class="document-lines" data-no-pagination data-no-table-scroll>
           <thead>
-            <h1 style="text-align: center; margin-bottom: 2rem;">{{ document_type|upper }}</h1>
-            <tr><th>#</th><th>Description</th><th class="amount">Qty</th><th class="amount">Rate</th><th class="amount">Discount</th><th class="amount">Amount</th></tr></thead>
+            <tr><th>#</th><th>Description</th><th class="amount">Qty</th><th class="amount">Rate</th><th class="amount">Discount</th><th class="amount">Amount</th></tr>
+          </thead>
           <tbody>
             {% for line in lines %}
             <tr><td>{{ loop.index }}</td><td>{{ line.description }}</td><td class="amount">{{ line.quantity }}</td><td class="amount">{{ currency }} {{ line.unit_price }}</td><td class="amount">{{ line.discount_percentage }}%</td><td class="amount">{{ currency }} {{ line.line_total }}</td></tr>
             {% else %}<tr><td colspan="6">No items.</td></tr>{% endfor %}
           </tbody>
         </table>
-        <section class="amount">
+        <section class="document-totals amount">
           <p>Subtotal: <strong>{{ currency }} {{ subtotal }}</strong></p>
           {% if discount_amount > 0 %}<p>Discount: <strong>{{ currency }} {{ discount_amount }}</strong></p>{% endif %}
           {% if tax_amount > 0 %}<p>Tax: <strong>{{ currency }} {{ tax_amount }}</strong></p>{% endif %}
@@ -93,5 +104,6 @@
       </article>
     </main>
   </div>
+   {% include "footer.html" %}
 </body>
 </html>

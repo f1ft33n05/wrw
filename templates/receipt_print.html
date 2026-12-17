@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self';">
+  <title>Receipt {{ receipt_number }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
+  <style>
+    @page { margin: 10mm; }
+    .receipt-auto-print {
+      display: block;
+      width: 100%;
+      max-width: none;
+      min-height: 0;
+      margin: 0;
+      padding: 1.6rem;
+    }
+    .receipt-auto-print #receipt-content {
+      width: min(100%, 80rem);
+      margin: 0 auto;
+    }
+    @media print {
+      .receipt-auto-print { padding: 0; }
+      .receipt-auto-print #receipt-content { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="content-container receipt receipt-auto-print">
+    {% include "receipt_content.html" %}
+  </main>
+  <script>
+    window.addEventListener("load", () => {
+      window.addEventListener("afterprint", () => window.close(), { once: true });
+      window.print();
+    });
+  </script>
+   {% include "footer.html" %}
+</body>
+</html>

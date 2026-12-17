@@ -4,9 +4,14 @@
   <div class="content-container row">
     {% include "sidebar.html" %}
     <main class="col-xs-12 col-md-9">
-      <h1>Roles</h1>
+      <header class="row">
+        <section class="title col-xs-12 col-md-3">
+          <h1>Roles</h1>
+        </section>
+        <span class="spacer col-xs-12 col-md-8"></span>
+        <button class="primary col-xs-12 col-md-1" type="button" id="add-role" {% if not user.permissions.get("users", {}).get("can_create") %}hidden{% endif %}>Add +</button>
+      </header>
       <article>
-        <header><button type="button" id="add-role">Add role</button></header>
         <table>
           <thead><tr><th>Role</th><th>Description</th><th>Modules</th><th>Users</th><th>Action</th></tr></thead>
           <tbody>
@@ -14,9 +19,22 @@
             <tr>
               <td><strong>{{ role.name|title }}</strong>{% if role.system_role %}<br><small>System role</small>{% endif %}</td>
               <td>{{ role.description or "-" }}</td>
-              <td>{{ permissions_by_role.get(role.name, {})|length }}</td>
+              {% set active_modules = namespace(count=0) %}
+              {% for grants in permissions_by_role.get(role.name, {}).values() %}
+                {% if grants.can_view or grants.can_create or grants.can_edit or grants.can_delete %}
+                  {% set active_modules.count = active_modules.count + 1 %}
+                {% endif %}
+              {% endfor %}
+              <td>{{ active_modules.count }}</td>
               <td>{{ role_user_counts.get(role.name, 0) if role_user_counts else 0 }}</td>
-              <td><button type="button" data-edit-role="{{ role.id }}" data-role-name="{{ role.name }}" data-role-description="{{ role.description or '' }}" {% if role.system_role %}class="secondary"{% endif %}>Configure</button>{% if not role.system_role %}<button type="button" class="pico-background-red-700" data-delete-role="{{ role.id }}" data-role-name="{{ role.name }}">Delete</button>{% endif %}</td>
+              <td>
+                {% if user.permissions.get("users", {}).get("can_edit") %}
+                <button type="button" data-edit-role="{{ role.id }}" data-role-name="{{ role.name }}" data-role-description="{{ role.description or '' }}" {% if role.system_role %}class="secondary"{% endif %}>Configure</button>
+                {% endif %}
+                {% if not role.system_role and user.permissions.get("users", {}).get("can_delete") %}
+                <button type="button" class="pico-background-red-700" data-delete-role="{{ role.id }}" data-role-name="{{ role.name }}">Delete</button>
+                {% endif %}
+              </td>
             </tr>
             {% endfor %}
           </tbody>
@@ -85,5 +103,6 @@
       location.reload();
     }));
   </script>
+   {% include "footer.html" %}
 </body>
 </html>

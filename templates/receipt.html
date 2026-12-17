@@ -4,90 +4,30 @@
     .no-print { display: none !important; }
     main.receipt { max-width: 100%; padding: 0; }
   }
-
-  article img {
-    width: 30rem;
-    padding: 1rem;
-  }
 </style>
 <body>
   {% include "navbar.html" %}
-  <main class="content-container receipt">
-    <div class="receipt-page-actions">
-      <a role="button" class="secondary no-print" href="/sales/pos"><-- POS</a>
-      <button class="no-print secondary" type="button" data-export-action="print" data-export-target="#receipt-content">Print</button>
-    </div>
-    <article id="receipt-content">
-        <div class="business-details">
-          <img id="receipt-logo" src="{{ url_for('static', path='images/wrw-dark.png') }}" alt="">
-          <p>Area 47, Sector 4. Lilongwe. Malawi.</p>
-          <p>info@wearewines.com</p>
-          <p>+265 (0) 999 123 456</p>
-        </div>
-        <div class="receipt-metadata">
-          <h3>Receipt #: {{ receipt_number }}</h3>
-          <h3>Date: {{ invoice_created_at }}</h3>
-          {% if cashier %}<h3>Cashier: {{ cashier }}</h3>{% endif %}
-          <h3>Customer: {{ customer.name if customer else "Walk-in customer" }}{% if customer and customer.phone %} - {{ customer.phone }}{% endif %}</h3>
-          {% if event %}
-            <h3>Event: {{ event.name }}{% if event.venue %}{% endif %}</h3>
-          {% endif %}
-        </div>
-      <table class="receipt-items-table" data-no-pagination data-no-table-scroll>
-        <thead>
-          <tr><th>Item</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr>
-        </thead>
-        <tbody>
-          {% for line in lines %}
-          <tr>
-            <td>{{ line.description }}</td>
-            <td>{{ line.quantity }}</td>
-            <td>
-              {% if line.unit_prices|length > 1 %}
-                {% for price in line.unit_prices %}
-                  <div>{{ price.quantity }} @ {{ price.unit_price|plain_money }}</div>
-                {% endfor %}
-              {% else %}
-                {{ line.unit_prices[0].unit_price|plain_money }}
-              {% endif %}
-            </td>
-            <td>{{ line.total|plain_money }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      <div class="receipt-figures">
-        <p><strong>Total: {{ total|money }}</strong></p>
-        <p>Paid: {{ paid|money }}</p>
-        <p>Change: {{ change_amount|money }}</p>
-        <p><strong>Balance Due: {{ balance_due|money }}</strong></p>
-        <p>Payment Status: {{ invoice.status|replace("_", " ")|title }}</p>
+  <main class="content-container receipt receipt-preview-page">
+    <div class="receipt-preview-toolbar no-print">
+      <div class="receipt-preview-heading">
+        <p>SALES RECEIPT</p>
+        <h1>Receipt Preview</h1>
+        <span>Review transaction details before printing.</span>
       </div>
-
-      <!-- {% if balance_due > 0 %}
-      <section class="no-print">
-        <h3>Record a Payment</h3>
-        <form id="receipt-payment-form" data-invoice-id="{{ invoice.id }}">
-          <label>
-            Amount (MWK)
-            <input type="number" name="amount" min="0.01" max="{{ balance_due }}" step="0.01" required>
-          </label>
-          <label>
-            Payment Method
-            <select name="payment_method" required>
-              <option value="cash">Cash</option>
-              <option value="card">Card</option>
-              <option value="mobile money">Mobile Money</option>
-              <option value="bank transfer">Bank Transfer</option>
-            </select>
-          </label>
-          <p id="receipt-payment-error" role="alert"></p>
-          <button type="submit" id="record-payment">Record Payment</button>
-        </form>
-      </section>
-      {% endif %} -->
-    </article>
+      <div class="receipt-page-actions">
+        <a class="receipt-back-action" href="/sales/list">
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M19 12H5m7 7-7-7 7-7"/></svg>
+          <span>All Sales</span>
+        </a>
+        <button class="receipt-print-action" type="button" data-export-action="print" data-export-target="#receipt-content">
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7zM17 11h.01"/></svg>
+          <span>Print</span>
+        </button>
+      </div>
+    </div>
+    {% include "receipt_content.html" %}
   </main>
   <script src="{{ url_for('static', path='js/receipt.js') }}"></script>
+   {% include "footer.html" %}
 </body>
 </html>

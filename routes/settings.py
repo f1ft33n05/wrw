@@ -7,14 +7,14 @@ from starlette import status
 
 from database import db_dependency
 from database_models import SystemSetting
-from models import Role
 from routes.auth import RoleChecker, get_current_user
 
 
 router = APIRouter(prefix="/settings", tags=["settings"])
 templates = Jinja2Templates(directory="templates")
 user_dependency = Annotated[dict, Depends(get_current_user)]
-SETTINGS_ACCESS = Depends(RoleChecker(Role.admin, module="settings"))
+SETTINGS_VIEW_ACCESS = Depends(RoleChecker(module="settings"))
+SETTINGS_EDIT_ACCESS = Depends(RoleChecker(module="settings", action="can_edit"))
 
 DEFAULTS = {
     "receipt_prefix": "RCT",
@@ -35,14 +35,14 @@ def get_settings(db):
     }
 
 
-@router.get("", response_class=HTMLResponse, dependencies=[SETTINGS_ACCESS])
-@router.get("/", response_class=HTMLResponse, dependencies=[SETTINGS_ACCESS])
+@router.get("", response_class=HTMLResponse, dependencies=[SETTINGS_VIEW_ACCESS])
+@router.get("/", response_class=HTMLResponse, dependencies=[SETTINGS_VIEW_ACCESS])
 async def settings_page(request: Request, user: user_dependency, db: db_dependency):
     return templates.TemplateResponse(request, "settings.html", {"user": user, "settings": get_settings(db)})
 
 
-@router.post("", dependencies=[SETTINGS_ACCESS])
-@router.post("/", dependencies=[SETTINGS_ACCESS])
+@router.post("", dependencies=[SETTINGS_EDIT_ACCESS])
+@router.post("/", dependencies=[SETTINGS_EDIT_ACCESS])
 async def update_settings(
     db: db_dependency,
     document_layout: str = Form(...),

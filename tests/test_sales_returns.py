@@ -17,6 +17,7 @@ from database_models import (
     Invoices,
     Item,
     Payments,
+    RolePermission,
     SalesReturnLines,
     SalesReturns,
     SalesTxn,
@@ -228,7 +229,7 @@ def test_pos_resume_is_scoped_to_the_draft_owner(db, monkeypatch):
     with pytest.raises(HTTPException) as exc_info:
         asyncio.run(sales.pos_screen(
             request,
-            {"id": 9, "role": "cashier"},
+            {"id": 9, "role": "cashier", "permissions": {"sales": {"can_delete": True}}},
             db,
             resume_draft_id=draft.id,
         ))
@@ -236,7 +237,7 @@ def test_pos_resume_is_scoped_to_the_draft_owner(db, monkeypatch):
 
     context = asyncio.run(sales.pos_screen(
         request,
-        {"id": 8, "role": "cashier"},
+        {"id": 8, "role": "cashier", "permissions": {"sales": {"can_delete": True}}},
         db,
         resume_draft_id=draft.id,
     ))
@@ -263,6 +264,7 @@ def test_html_user_context_exposes_the_latest_pos_draft(db, monkeypatch):
     user = User(name="Cashier", username="cashier", role="cashier")
     db.add(user)
     db.flush()
+    db.add(RolePermission(role_name="cashier", module="sales", can_delete=1))
     draft = Invoices(
         created_by=user.id,
         items=json.dumps([{"item_id": 1, "quantity": "1"}]),

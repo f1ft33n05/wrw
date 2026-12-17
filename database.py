@@ -202,9 +202,9 @@ def init_db():
     db.commit()
     if db.query(database_models.RoleDefinition).count() == 0:
         module_permissions = {
-            "admin": ["dashboard", "users", "contacts", "items", "sales", "events", "quotations", "invoices", "purchases", "reports", "inventory", "settings"],
-            "manager": ["dashboard", "users", "contacts", "items", "sales", "events", "quotations", "invoices", "purchases", "reports", "inventory"],
-            "cashier": ["dashboard", "contacts", "items", "sales", "events", "quotations", "invoices", "inventory"],
+            "admin": ["dashboard", "users", "contacts", "resellers", "items", "sales", "events", "quotations", "invoices", "purchases", "reports", "inventory", "settings", "account"],
+            "manager": ["dashboard", "users", "contacts", "resellers", "items", "sales", "events", "quotations", "invoices", "purchases", "reports", "inventory", "account"],
+            "cashier": ["dashboard", "contacts", "resellers", "items", "sales", "events", "quotations", "invoices", "inventory", "account"],
         }
         for role_name, modules in module_permissions.items():
             role = database_models.RoleDefinition(
@@ -222,11 +222,49 @@ def init_db():
                     module=module,
                     can_view=1,
                     can_create=1 if role_name != "cashier" or module in {"sales"} else 0,
-                    can_edit=1 if role_name != "cashier" else 0,
+                    can_edit=1 if role_name != "cashier" or module == "account" else 0,
                     can_delete=1 if role_name == "admin" else 0,
                     created_at=install_date.isoformat(),
                     updated_at=install_date.isoformat(),
                 ))
+        db.commit()
+    migration_key = "role_permission_modules_v2"
+    if not db.query(database_models.SystemSetting).filter(
+        database_models.SystemSetting.key == migration_key
+    ).first():
+        existing_permissions = {}
+        for permission in db.query(database_models.RolePermission).all():
+            existing_permissions.setdefault(permission.role_name, {})[permission.module] = permission
+        for role in db.query(database_models.RoleDefinition).all():
+            role_permissions = existing_permissions.setdefault(role.name, {})
+            if "account" not in role_permissions:
+                permission = database_models.RolePermission(
+                    role_name=role.name,
+                    module="account",
+                    can_view=1,
+                    can_create=0,
+                    can_edit=1,
+                    can_delete=0,
+                    created_at=install_date.isoformat(),
+                    updated_at=install_date.isoformat(),
+                )
+                db.add(permission)
+                role_permissions["account"] = permission
+            if "resellers" not in role_permissions:
+                contacts_permission = role_permissions.get("contacts")
+                permission = database_models.RolePermission(
+                    role_name=role.name,
+                    module="resellers",
+                    can_view=contacts_permission.can_view if contacts_permission else 0,
+                    can_create=contacts_permission.can_create if contacts_permission else 0,
+                    can_edit=contacts_permission.can_edit if contacts_permission else 0,
+                    can_delete=contacts_permission.can_delete if contacts_permission else 0,
+                    created_at=install_date.isoformat(),
+                    updated_at=install_date.isoformat(),
+                )
+                db.add(permission)
+                role_permissions["resellers"] = permission
+        db.add(database_models.SystemSetting(key=migration_key, value="complete"))
         db.commit()
     count = db.query(database_models.User).count()
     if count == 0:

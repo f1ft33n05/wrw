@@ -129,3 +129,48 @@ def test_receipt_shows_the_unit_price_used_for_the_sale(db, monkeypatch):
             "unit_price": "10",
         },
     ]
+
+
+def test_auto_print_receipt_uses_print_only_template(db, monkeypatch):
+    invoice = Invoices(
+        items=json.dumps([]),
+        total_price="20.00",
+        status="paid",
+        created_at="2026-11-10T10:00:00+00:00",
+    )
+    db.add(invoice)
+    db.commit()
+    monkeypatch.setattr(
+        sales.templates,
+        "TemplateResponse",
+        lambda request, template_name, context: (template_name, context),
+    )
+
+    template_name, context = asyncio.run(
+        sales.print_receipt(invoice.id, None, {"name": "Viewer"}, db)
+    )
+
+    assert template_name == "receipt_print.html"
+    assert context["receipt_number"].startswith("RCT-")
+
+
+def test_reprint_receipt_keeps_preview_template(db, monkeypatch):
+    invoice = Invoices(
+        items=json.dumps([]),
+        total_price="20.00",
+        status="paid",
+        created_at="2026-11-10T10:00:00+00:00",
+    )
+    db.add(invoice)
+    db.commit()
+    monkeypatch.setattr(
+        sales.templates,
+        "TemplateResponse",
+        lambda request, template_name, context: (template_name, context),
+    )
+
+    template_name, _ = asyncio.run(
+        sales.receipt(invoice.id, None, {"name": "Viewer"}, db)
+    )
+
+    assert template_name == "receipt.html"

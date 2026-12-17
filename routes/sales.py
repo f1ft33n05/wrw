@@ -27,7 +27,7 @@ from database_models import (
 from models import (
     CheckoutRequest,
     PaymentCollectionRequest,
-    Role,
+
     SaleReturnRequest,
     SalePaymentResponse,
     SaleTransactionResponse,
@@ -55,7 +55,7 @@ def _event_starts_on(value: object, target_date) -> bool:
         return datetime.fromisoformat(str(value).replace("Z", "+00:00")).date() == target_date
     except ValueError:
         return str(value).split("T", 1)[0] == target_date.isoformat()
-SALES_ACCESS = Depends(RoleChecker(Role.admin, Role.manager, Role.cashier))
+SALES_ACCESS = Depends(RoleChecker(module="sales"))
 
 
 def _decimal(value: object, description: str) -> Decimal:
@@ -888,6 +888,41 @@ async def sales_list(request: Request, user: user_dependency, db: db_dependency)
     )
     event_by_id = {event.id: event for event in events}
     invoice_ids = {invoice.id for invoice in invoices}
+    sales_transactions = (
+        db.query(SalesTxn).filter(SalesTxn.invoice_id.in_(invoice_ids)).all()
+        if invoice_ids
+        else []
+    )
+    total_items_by_invoice: dict[int, Decimal] = {}
+    locations_by_invoice: dict[int, set[str]] = {}
+    added_by_ids_by_invoice: dict[int, set[int]] = {}
+    for transaction in sales_transactions:
+        total_items_by_invoice[transaction.invoice_id] = (
+            total_items_by_invoice.get(transaction.invoice_id, Decimal("0"))
+            + _decimal(transaction.quantity or "0", "sale quantity")
+        )
+        if transaction.location:
+            locations_by_invoice.setdefault(transaction.invoice_id, set()).add(
+                transaction.location
+            )
+        if transaction.added_by is not None:
+            added_by_ids_by_invoice.setdefault(transaction.invoice_id, set()).add(
+                transaction.added_by
+            )
+
+    added_by_ids = {
+        added_by_id
+        for invoice_added_by_ids in added_by_ids_by_invoice.values()
+        for added_by_id in invoice_added_by_ids
+    }
+    users_by_id = {
+        row.id: row.name
+        for row in (
+            db.query(User).filter(User.id.in_(added_by_ids)).all()
+            if added_by_ids
+            else []
+        )
+    }
     payments = (
         db.query(Payments)
         .filter(Payments.invoice_id.in_(invoice_ids), Payments.status == "completed")
@@ -921,6 +956,19 @@ async def sales_list(request: Request, user: user_dependency, db: db_dependency)
         total = _decimal(invoice.total_price, "invoice total")
         paid = paid_by_invoice.get(invoice.id, Decimal("0"))
         customer = customer_by_id.get(invoice.customer_id)
+        event_name = (
+            event_by_id[invoice.event_id].name
+            if invoice.event_id in event_by_id
+            else None
+        )
+        locations = sorted(locations_by_invoice.get(invoice.id, set()))
+        added_by_names = sorted(
+            {
+                users_by_id[added_by_id]
+                for added_by_id in added_by_ids_by_invoice.get(invoice.id, set())
+                if users_by_id.get(added_by_id)
+            }
+        )
         sales.append(
             {
                 "invoice": invoice,
@@ -930,7 +978,14 @@ async def sales_list(request: Request, user: user_dependency, db: db_dependency)
                 "customer_id": str(invoice.customer_id) if invoice.customer_id is not None else "walk-in",
                 "customer_name": customer.name if customer is not None else None,
                 "event_id": str(invoice.event_id) if invoice.event_id is not None else "store",
-                "event_name": event_by_id[invoice.event_id].name if invoice.event_id in event_by_id else None,
+                "event_name": event_name,
+                "location": event_name or ", ".join(
+                    location.replace("_", " ").title() for location in locations
+                ) or "Store",
+                "total_items": total_items_by_invoice.get(
+                    invoice.id, Decimal("0")
+                ),
+                "added_by": ", ".join(added_by_names) or "—",
                 "created_at": _display_timestamp(invoice.created_at),
                 "created_at_iso": _timestamp(invoice.created_at),
                 "total": total,
@@ -1299,6 +1354,11 @@ async def pos_screen(
     return_expired_event_stock(db)
     resume_draft = None
     if resume_draft_id is not None:
+        if not user.get("permissions", {}).get("sales", {}).get("can_delete"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have permission to resume saved sales",
+            )
         resume_draft = (
             db.query(Invoices)
             .filter(
@@ -1394,6 +1454,8 @@ async def pos_screen(
         )
         .order_by(Invoices.id.desc())
         .all()
+        if user.get("permissions", {}).get("sales", {}).get("can_delete")
+        else []
     )
     drafts = [
         {
@@ -1966,18 +2028,7 @@ async def receipt_data(invoice_id: int, db: db_dependency):
     }
 
 
-@router.get(
-    "/{invoice_id}/receipt",
-    response_class=HTMLResponse,
-    status_code=status.HTTP_200_OK,
-    dependencies=[SALES_ACCESS],
-)
-async def receipt(
-    invoice_id: int,
-    request: Request,
-    user: user_dependency,
-    db: db_dependency,
-):
+def _receipt_template_context(invoice_id: int, user: dict, db):
     invoice = db.query(Invoices).filter(Invoices.id == invoice_id).first()
     if invoice is None:
         raise HTTPException(
@@ -2066,38 +2117,72 @@ async def receipt(
                 "total": sale.total_price,
             }
         )
+    return {
+        "user": user,
+        "invoice": invoice,
+        "receipt_number": display_document_number(
+            invoice.receipt_number, "RCT", invoice.created_at, invoice.id
+        ),
+        "invoice_created_at": _display_timestamp(invoice.created_at),
+        "customer": customer,
+        "event": event,
+        "cashier": cashier.name if cashier else None,
+        "lines": lines,
+        "payments": [
+            {
+                "created_at": _display_timestamp(payment.created_at),
+                "payment_method": payment.payment_method,
+                "amount": payment.amount,
+                "change_amount": payment.change_amount or "0.00",
+            }
+            for payment in payments
+        ],
+        "total": total,
+        "paid": paid,
+        "balance_due": max(total - paid, Decimal("0")),
+        "change_amount": sum(
+            (
+                _decimal(payment.change_amount or "0", "change amount")
+                for payment in payments
+            ),
+            Decimal("0"),
+        ),
+    }
+
+
+@router.get(
+    "/{invoice_id}/receipt",
+    response_class=HTMLResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[SALES_ACCESS],
+)
+async def receipt(
+    invoice_id: int,
+    request: Request,
+    user: user_dependency,
+    db: db_dependency,
+):
     return templates.TemplateResponse(
         request,
         "receipt.html",
-        {
-            "user": user,
-            "invoice": invoice,
-            "receipt_number": display_document_number(
-                invoice.receipt_number, "RCT", invoice.created_at, invoice.id
-            ),
-            "invoice_created_at": _display_timestamp(invoice.created_at),
-            "customer": customer,
-            "event": event,
-            "cashier": cashier.name if cashier else None,
-            "lines": lines,
-            "payments": [
-                {
-                    "created_at": _display_timestamp(payment.created_at),
-                    "payment_method": payment.payment_method,
-                    "amount": payment.amount,
-                    "change_amount": payment.change_amount or "0.00",
-                }
-                for payment in payments
-            ],
-            "total": total,
-            "paid": paid,
-            "balance_due": max(total - paid, Decimal("0")),
-            "change_amount": sum(
-                (
-                    _decimal(payment.change_amount or "0", "change amount")
-                    for payment in payments
-                ),
-                Decimal("0"),
-            ),
-        },
+        _receipt_template_context(invoice_id, user, db),
+    )
+
+
+@router.get(
+    "/{invoice_id}/receipt/print",
+    response_class=HTMLResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[SALES_ACCESS],
+)
+async def print_receipt(
+    invoice_id: int,
+    request: Request,
+    user: user_dependency,
+    db: db_dependency,
+):
+    return templates.TemplateResponse(
+        request,
+        "receipt_print.html",
+        _receipt_template_context(invoice_id, user, db),
     )

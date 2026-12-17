@@ -1,0 +1,47 @@
+<article id="receipt-content">
+  <div class="business-details">
+    <img id="receipt-logo" src="{{ url_for('static', path='images/wrw-dark.png') }}" alt="">
+    <p>Area 47, Sector 4. Lilongwe. Malawi.</p>
+    <p>info@wearewines.com</p>
+    <p>+265 (0) 999 123 456</p>
+  </div>
+  <div class="receipt-metadata">
+    <h3>Receipt #: {{ receipt_number }}</h3>
+    <h3>Date: {{ invoice_created_at }}</h3>
+    {% if cashier %}<h3>Cashier: {{ cashier }}</h3>{% endif %}
+    <h3>Customer: {{ customer.name if customer else "Walk-in customer" }}{% if customer and customer.phone %} - {{ customer.phone }}{% endif %}</h3>
+    {% if event %}
+      <h3>Event: {{ event.name }}{% if event.venue %}{% endif %}</h3>
+    {% endif %}
+  </div>
+  <table class="receipt-items-table" data-no-pagination data-no-table-scroll>
+    <thead>
+      <tr><th>Item</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr>
+    </thead>
+    <tbody>
+      {% for line in lines %}
+      <tr>
+        <td>{{ line.description }}</td>
+        <td>{{ line.quantity }}</td>
+        <td>
+          {% if line.unit_prices|length > 1 %}
+            {% for price in line.unit_prices %}
+              <div>{{ price.quantity }} @ {{ price.unit_price|plain_money }}</div>
+            {% endfor %}
+          {% else %}
+            {{ line.unit_prices[0].unit_price|plain_money }}
+          {% endif %}
+        </td>
+        <td>{{ line.total|plain_money }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="receipt-figures">
+    <p><strong>Total: {{ total|money }}</strong></p>
+    <p>Paid: {{ paid|money }}</p>
+    <p>Change: {{ change_amount|money }}</p>
+    <p><strong>Balance Due: {{ balance_due|money }}</strong></p>
+    <p>Payment Status: {{ invoice.status|replace("_", " ")|title }}</p>
+  </div>
+</article>

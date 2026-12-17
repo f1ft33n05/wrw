@@ -6,7 +6,7 @@
       <div class="col-xs-12 col-md-9">
       <main class="items-page">
         <h1>Discounts</h1>
-        {% if user.role in ["admin", "manager"] %}
+        {% if user.permissions.get("items", {}).get("can_create") %}
         <article class="item-create-form-container">
             <details>
                 <summary>Add +</summary>
@@ -67,5 +67,6 @@
       </div>
   </div>
 <script src="{{ url_for('static', path='js/discounts.js') }}?v=2"></script>
+   {% include "footer.html" %}
 </body>
 </html>

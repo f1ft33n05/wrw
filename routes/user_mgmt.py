@@ -56,7 +56,7 @@ def user_response(user: User) -> UserResponse:
     "/",
     response_class=HTMLResponse,
     status_code=status.HTTP_200_OK,
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager))],
+    dependencies=[Depends(RoleChecker(module="users"))],
 )
 async def list_users(request: Request, user: user_dependency, db: db_dependency):
     users = db.query(User).all()
@@ -67,9 +67,7 @@ async def list_users(request: Request, user: user_dependency, db: db_dependency)
         {
             "user": user,
             "users": users,
-            "roles": roles if user["role"] == Role.admin.value else [
-                role for role in roles if role.name != Role.admin.value
-            ],
+            "roles": roles,
         },
     )
 
@@ -78,20 +76,14 @@ async def list_users(request: Request, user: user_dependency, db: db_dependency)
     "/create",
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager))],
+    dependencies=[Depends(RoleChecker(module="users"))],
 )
 async def create_user(
     db: db_dependency,
     create_user_request: CreateUserRequest,
-    current_user: user_dependency,
 ):
     if not db.query(RoleDefinition).filter(RoleDefinition.name == create_user_request.role).first():
         raise HTTPException(status_code=422, detail="Unknown role")
-    if current_user["role"] == Role.manager.value and create_user_request.role == Role.admin.value:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Managers cannot create admin accounts",
-        )
 
     create_user_model = User(
         name=create_user_request.name,
@@ -112,7 +104,7 @@ async def create_user(
 @router.get(
     "/{user_id}",
     response_model=UserResponse,
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager))],
+    dependencies=[Depends(RoleChecker(module="users"))],
 )
 async def get_user(user_id: int, db: db_dependency, current_user: user_dependency):
     user = db.query(User).filter(User.id == user_id).first()
@@ -124,24 +116,16 @@ async def get_user(user_id: int, db: db_dependency, current_user: user_dependenc
 @router.put(
     "/{user_id}",
     response_model=UserResponse,
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager))],
+    dependencies=[Depends(RoleChecker(module="users"))],
 )
 async def update_user(
     user_id: int,
     update_user_request: UpdateUserRequest,
     db: db_dependency,
-    current_user: user_dependency,
 ):
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-    if current_user["role"] == Role.manager.value and (
-        user.role == Role.admin.value or update_user_request.role == Role.admin.value
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Managers cannot edit admin accounts or assign the admin role",
-        )
     if (
         user.role == Role.admin.value
         and update_user_request.role != Role.admin.value
@@ -171,17 +155,12 @@ async def update_user(
 @router.delete(
     "/{user_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=[Depends(RoleChecker(Role.admin, Role.manager))],
+    dependencies=[Depends(RoleChecker(module="users"))],
 )
 async def delete_user(user_id: int, db: db_dependency, current_user: user_dependency):
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-    if current_user["role"] == Role.manager.value and user.role == Role.admin.value:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Managers cannot delete admin accounts",
-        )
     if user.id == current_user["id"]:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

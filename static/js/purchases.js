@@ -1,4 +1,5 @@
 const purchaseForm = document.querySelector("#purchase-form");
+const purchaseDialog = document.querySelector("#purchase-create-dialog");
 const purchaseLines = document.querySelector("#purchase-lines");
 const purchaseLineTemplate = document.querySelector("#purchase-line-template");
 const purchaseError = document.querySelector("#purchase-error");
@@ -7,6 +8,19 @@ const paymentMessage = document.querySelector("#supplier-payment-message");
 function addPurchaseLine() {
     purchaseLines.append(purchaseLineTemplate.content.cloneNode(true));
 }
+
+document.querySelector("[data-add-purchase]").addEventListener("click", () => {
+    purchaseForm.reset();
+    purchaseLines.replaceChildren();
+    addPurchaseLine();
+    purchaseError.textContent = "";
+    paymentMessage.textContent = "";
+    purchaseDialog.showModal();
+});
+
+document.querySelector("[data-cancel-purchase-create]").addEventListener("click", () => {
+    purchaseDialog.close();
+});
 
 document.querySelector("#add-purchase-line").addEventListener("click", addPurchaseLine);
 purchaseLines.addEventListener("click", (event) => {
@@ -37,6 +51,8 @@ purchaseForm.addEventListener("submit", async (event) => {
         amount_paid: Number(formData.get("amount_paid")),
         payment_method: formData.get("payment_method") || null,
     };
+    const submitButton = document.querySelector("#create-purchase-submit");
+    submitButton.disabled = true;
     try {
         const response = await fetch("/purchases/create", {
             method: "POST",
@@ -48,9 +64,12 @@ purchaseForm.addEventListener("submit", async (event) => {
             const error = await response.json();
             throw new Error(error.detail || `Purchase failed (${response.status})`);
         }
+        purchaseDialog.close();
         window.location.reload();
     } catch (error) {
         purchaseError.textContent = error.message;
+    } finally {
+        submitButton.disabled = false;
     }
 });
 

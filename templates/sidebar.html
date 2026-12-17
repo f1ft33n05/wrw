@@ -1,8 +1,10 @@
       <aside id="primary-sidebar" class="col-xs-12 col-md-2 no-print" aria-label="Main navigation">
         <nav id="primary-sidebar-nav" class="sidebar-nav">
           <ul>
+            {% if user.permissions.get("dashboard", {}).get("can_view") %}
             <li><a href="/dashboard"><svg class="sidebar-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>Home</a></li>
-            {% if user.role in ["admin", "manager"] %}
+            {% endif %}
+            {% if user.permissions.get("users", {}).get("can_view") %}
             <li>
               <details name="navigation">
                 <summary><svg class="sidebar-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1zM16 5.2a3 3 0 0 1 0 5.6M18 14a5 5 0 0 1 3 5v1h-3"/></svg>Users</summary>
@@ -13,6 +15,7 @@
               </details>
             </li>
             {% endif %}
+            {% if user.permissions.get("contacts", {}).get("can_view") %}
             <li>
               <details name="navigation">
                 <summary><svg class="sidebar-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="10" cy="9" r="2.5"/><path d="M6.5 17a3.5 3.5 0 0 1 7 0M16 8h2M16 12h2M16 16h2"/></svg>Contacts</summary>
@@ -23,12 +26,14 @@
                 </ul>
               </details>
             </li>
+            {% endif %}
+            {% if user.permissions.get("items", {}).get("can_view") %}
             <li>
               <details name="navigation"{% if request.path.startswith("/items") %} open{% endif %}>
                 <summary><svg class="sidebar-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 8v9l9 5 9-5V8M12 13v9"/></svg>Items</summary>
                 <ul>
                   <li><a href="/items">List Items</a></li>
-                  {% if user.role in ["admin", "manager"] %}
+                  {% if user.permissions.get("items", {}).get("can_create") %}
                   <li><a href="/items/import/page">Import Items</a></li>
                   {% endif %}
                   <li><a href="/items/categories">Categories</a></li>
@@ -36,6 +41,8 @@
                 </ul>
               </details>
             </li>
+            {% endif %}
+            {% if user.permissions.get("sales", {}).get("can_view") %}
             <li>
               <details name="navigation"{% if request.path.startswith("/sales") %} open{% endif %}>
                 <summary><svg class="sidebar-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h10l2-8H6M9 19h.01M17 19h.01"/></svg>Sell</summary>
@@ -46,15 +53,23 @@
                 </ul>
               </details>
             </li>
-            <li><a href="/events"><svg class="sidebar-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Events</a></li>
-            {% if user.role in ["admin", "manager"] %}
-              <li><a href="/reseller_pg"><svg class="sidebar-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0M14 15a4.5 4.5 0 0 1 7.5 3"/></svg>Resellers</a></li>
             {% endif %}
-            {% if user.role in ["admin", "manager"] %}
+            {% if user.permissions.get("events", {}).get("can_view") %}
+            <li><a href="/events"><svg class="sidebar-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Events</a></li>
+            {% endif %}
+            {% if user.permissions.get("resellers", {}).get("can_view") %}
+            <li><a href="/reseller_pg"><svg class="sidebar-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20a5.5 5.5 0 0 1 11 0M14 15a4.5 4.5 0 0 1 7.5 3"/></svg>Resellers</a></li>
+            {% endif %}
+            {% if user.permissions.get("quotations", {}).get("can_view") %}
             <li><a href="/quotations"><svg class="sidebar-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6M9 16h6"/></svg>Quotes</a></li>
+            {% endif %}
+            {% if user.permissions.get("invoices", {}).get("can_view") %}
             <li><a href="/invoices"><svg class="sidebar-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6M9 16h3M15 16l1.5 1.5L20 14"/></svg>Invoices</a></li>
+            {% endif %}
+            {% if user.permissions.get("purchases", {}).get("can_view") %}
             <li><a href="/purchases"><svg class="sidebar-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4zM9 8V6a3 3 0 0 1 6 0v2M12 12v5M10 15l2 2 2-2"/></svg>Purchases</a></li>
             {% endif %}
+            {% if user.permissions.get("reports", {}).get("can_view") %}
             <li>
               <details name="navigation"{% if request.path.startswith("/reports") or request.path in ["/sales_report", "/stock_report", "/purchase_sale_report"] %} open{% endif %}>
                 <summary><svg class="sidebar-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 20V4M4 20h17M8 16v-5M13 16V7M18 16v-8"/></svg>Reports</summary>
@@ -66,7 +81,12 @@
                 </ul>
               </details>
             </li>
-            {% if user.paused_pos_draft_id %}
+            {% endif %}
+            {% if user.permissions.get("settings", {}).get("can_view") %}
+            <li><a href="/settings"><svg class="sidebar-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 1.72l-.16 1.1a7.5 7.5 0 0 0-1.3.75l-1.05-.43a2 2 0 0 0-2.4.87l-.22.38a2 2 0 0 0 .4 2.5l.88.72a7.7 7.7 0 0 0 0 1.5l-.88.72a2 2 0 0 0-.4 2.5l.22.38a2 2 0 0 0 2.4.87l1.05-.43c.4.3.84.55 1.3.75l.16 1.1a2 2 0 0 0 2 1.72h.44a2 2 0 0 0 2-1.72l.16-1.1c.46-.18.9-.43 1.3-.75l1.05.43a2 2 0 0 0 2.4-.87l.22-.38a2 2 0 0 0-.4-2.5l-.88-.72a7.7 7.7 0 0 0 0-1.5l.88-.72a2 2 0 0 0 .4-2.5l-.22-.38a2 2 0 0 0-2.4-.87l-1.05.43a7.5 7.5 0 0 0-1.3-.75l-.16-1.1A2 2 0 0 0 12.22 2z"/><circle cx="12" cy="12" r="3"/></svg>Settings</a></li>
+            {% endif %}
+
+            {% if user.paused_pos_draft_id and user.permissions.get("sales", {}).get("can_delete") %}
             <li><a href="/sales/pos?resume_draft_id={{ user.paused_pos_draft_id }}"><svg class="sidebar-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 8 6 4-6 4z"/></svg>Resume POS</a></li>
             {% endif %}
           </ul>
@@ -78,9 +98,8 @@
             <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
           </summary>
           <ul>
+            {% if user.permissions.get("account", {}).get("can_view") %}
             <li><a href="/profile">Profile</a></li>
-            {% if user.role == ['admin', 'manager'] %}
-            <li><a href="/settings">Settings</a></li>
             {% endif %}
             <li>
               <form action="/auth/logout" method="post">

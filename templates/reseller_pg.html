@@ -22,6 +22,7 @@
           <article><strong>Balance Due</strong><p>{{ balance_due|money }}</p></article>
         </section>
 
+        {% if user.permissions.get("resellers", {}).get("can_create") %}
         <details class="allocation-cart">
           <summary>Consignment Allocation Form: {{ selected_reseller.name }}</summary>
           <form id="allocation-form" data-reseller-id="{{ selected_reseller.id }}">
@@ -34,7 +35,9 @@
             <button class="allocation-save-btn" type="submit">Save</button>
           </form>
         </details>
+        {% endif %}
 
+        {% if user.permissions.get("resellers", {}).get("can_edit") %}
         <details class="reconciliation-form">
           <summary>Reconciliation Form</summary>
           <form id="reconciliation-form" data-reseller-id="{{ selected_reseller.id }}">
@@ -68,6 +71,7 @@
             <button type="submit">Save</button>
           </form>
         </details>
+        {% endif %}
 
         <details class="reseller-stock-mvmt">
           <summary>Reseller Stock Movement</summary>
@@ -120,7 +124,7 @@
           <summary class="rec-pay-main-summ">Reconciliation Payments</summary>
 
           {% if balance_due > 0 %}
-            {% if user.role in ["admin", "manager"] %}
+            {% if user.permissions.get("resellers", {}).get("can_create") %}
             <details>
               <summary class="reseller-pay-add">Add +</summary>
               <form id="reseller-payment-form" data-reseller-id="{{ selected_reseller.id }}">
@@ -173,5 +177,6 @@
   </template>
   </div>
   <script src="{{ url_for('static', path='js/resellers.js') }}"></script>
+   {% include "footer.html" %}
 </body>
 </html>

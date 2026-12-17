@@ -3,7 +3,7 @@
   {% include "navbar.html" %}
   <main class="pos-page">
     <div class="pos-shell">
-    <form id="pos-form" class="pos-layout" data-resume-draft-id="{{ resume_draft_id or '' }}">
+    <form id="pos-form" class="pos-layout" data-resume-draft-id="{{ resume_draft_id or '' }}" data-can-create-sales="{{ 'true' if user.permissions.get('sales', {}).get('can_create') else 'false' }}">
       <section class="pos-catalog-panel" aria-label="Product catalog">
         <div class="pos-catalog-toolbar">
           <div class="pos-category-tabs" role="group" aria-label="Filter products by category">
@@ -104,7 +104,7 @@
           <p>Subtotal <strong id="sale-total">MWK 0.00</strong></p>
           <p class="pos-grand-total">Total due <strong id="pos-payable-total">MWK 0.00</strong></p>
         </div>
-        {% if drafts %}
+        {% if drafts and user.permissions.get("sales", {}).get("can_delete") %}
         <details class="pos-drafts">
           <summary>Saved sales ({{ drafts|length }})</summary>
           {% for draft in drafts %}
@@ -118,12 +118,12 @@
         {% endif %}
         <p id="pos-error" role="alert"></p>
         <footer class="pos-order-actions">
-          <button type="button" id="save-sale" class="pos-save">Save draft</button>
+          <button type="button" id="save-sale" class="pos-save" {% if not user.permissions.get("sales", {}).get("can_create") %}disabled{% endif %}>Save draft</button>
           <button type="button" id="cancel-sale" class="pos-cancel">Clear sale</button>
           <div class="pos-payment-actions">
-            <button type="button" id="multiple-pay">Split payment</button>
-            <button type="button" id="card-pay">Card</button>
-            <button type="button" id="cash-pay" class="pos-checkout">Pay cash</button>
+            <button type="button" id="multiple-pay" {% if not user.permissions.get("sales", {}).get("can_create") %}disabled{% endif %}>Split payment</button>
+            <button type="button" id="card-pay" {% if not user.permissions.get("sales", {}).get("can_create") %}disabled{% endif %}>Card</button>
+            <button type="button" id="cash-pay" class="pos-checkout" {% if not user.permissions.get("sales", {}).get("can_create") %}disabled{% endif %}>Pay cash</button>
           </div>
         </footer>
       </aside>
@@ -140,7 +140,7 @@
         <summary aria-label="Toggle POS quick actions">Quick Actions</summary>
         <div class="pos-quick-toolbar-content">
           <a role="button" class="pico-background-red-600" href="/dashboard">Close POS</a>
-          <button type="button" id="pause-sale-and-exit">Jump to Dashboard</button>
+          <button type="button" id="pause-sale-and-exit" {% if not user.permissions.get("sales", {}).get("can_create") %}disabled{% endif %}>Jump to Dashboard</button>
           <a role="button" href="/sales/returns">Return Sale</a>
           <section aria-labelledby="pos-recent-transactions">
             <h2 id="pos-recent-transactions">Recent sales</h2>
@@ -148,7 +148,7 @@
             <article class="pos-recent-transaction">
               <strong>{{ transaction.receipt_number }} · {{ transaction.customer }}</strong>
               <small>{{ transaction.created_at }} · MWK {{ transaction.total }}</small>
-              <a href="/sales/{{ transaction.id }}/receipt">Reprint receipt</a>
+              <a href="/sales/{{ transaction.id }}/receipt">View receipt</a>
             </article>
             {% else %}
             <p>No recent sales.</p>
@@ -163,17 +163,17 @@
       <form method="dialog" id="multiple-payment-form">
         <h3>Split Payment</h3>
         <div id="multiple-payment-rows"></div>
-        <button type="button" id="add-payment-row">Add Payment Row</button>
+        <button type="button" id="add-payment-row" {% if not user.permissions.get("sales", {}).get("can_create") %}disabled{% endif %}>Add Payment Row</button>
         <p>Balance: <strong id="multiple-payment-remaining">MWK 0.00</strong></p>
         <p id="multiple-payment-error" class="pico-color-amber-300" role="alert"></p>
         <menu>
           <button value="cancel" class="pico-background-red-700">Cancel</button>
-          <button id="complete-multiple-payment" class="pico-background-green-500" value="default">Process Payment</button>
+          <button id="complete-multiple-payment" class="pico-background-green-500" value="default" {% if not user.permissions.get("sales", {}).get("can_create") %}disabled{% endif %}>Process Payment</button>
         </menu>
       </form>
     </dialog>
 
   </main>
-  <script src="{{ url_for('static', path='js/pos.js') }}?v=5"></script>
+  <script src="{{ url_for('static', path='js/pos.js') }}?v=6"></script>
 </body>
 </html>

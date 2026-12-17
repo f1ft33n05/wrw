@@ -3,12 +3,21 @@
   {% include "navbar.html" %}
   <div class="content-container row">
     {% include "sidebar.html" %}
-    <main class="col-xs-12 col-md-9">
-      <h1>Events</h1>
-      {% if user.role in ["admin", "manager"] %}
-      <article class="event-create-form-container">
-        <details>
-          <summary>Add +</summary>
+    <main class="col-xs-12 col-md-9" data-can-edit-events="{{ 'true' if user.permissions.get('events', {}).get('can_edit') else 'false' }}">
+      <header class="row">
+          <section class="title col-xs-12 col-md-3">
+              <h1>Events</h1>
+          </section>
+          <span class="spacer col-xs-12 col-md-8"></span>
+          {% if user.permissions.get("events", {}).get("can_create") %}
+          <button class="primary col-xs-12 col-md-1" type="button" data-add-event>Add +</button>
+          {% endif %}
+      </header>
+
+      {% if user.permissions.get("events", {}).get("can_create") %}
+      <dialog id="event-create-dialog">
+        <article>
+          <h2>Add Event</h2>
           <form id="event-form">
             <div class="grid">
               <label>Name<input name="name" required></label>
@@ -23,10 +32,15 @@
             <label>End date<input name="ends_at_date" type="date"></label>
             <label>Description<textarea name="description"></textarea></label>
             <p id="event-error" role="alert"></p>
-            <button type="submit">Save Event</button>
+            <footer class="row">
+              <button type="button" class="secondary col-xs-12 col-md-2" data-cancel-event-create>Cancel</button>
+              <div class="spacer col-xs-12 col-md-1"></div>
+              <button type="submit" class="col-xs-12 col-md-2" id="create-event-submit">Save</button>
+              <div class="spacer col-xs-12 col-md-7"></div>
+            </footer>
           </form>
-        </details>
-      </article>
+        </article>
+      </dialog>
       {% endif %}
 
       <nav class="event-filter-tabs" aria-label="Filter events by status">
@@ -65,21 +79,21 @@
               </span>
             </span>
           </button>
-          {% if user.role in ["admin", "manager"] %}
+          {% if user.permissions.get("events", {}).get("can_delete") or user.permissions.get("events", {}).get("can_edit") %}
           <div class="event-card-actions">
-            {% if event.id not in events_with_sales %}
+            {% if user.permissions.get("events", {}).get("can_delete") and event.id not in events_with_sales %}
             <button type="button" class="event-card-action event-card-delete" data-event-action="delete"
               data-tooltip="Delete event" aria-label="Delete {{ event.name }}">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>
             </button>
             {% endif %}
-            {% if event.status in ["planned", "active"] %}
+            {% if user.permissions.get("events", {}).get("can_edit") and event.status in ["planned", "active"] %}
             <button type="button" class="event-card-action event-card-cancel" data-event-action="cancel"
               data-tooltip="Cancel event" aria-label="Mark {{ event.name }} as canceled">
               <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 8 8 8"/></svg>
             </button>
             {% endif %}
-            {% if event.status != "archived" %}
+            {% if user.permissions.get("events", {}).get("can_edit") and event.status != "archived" %}
             <button type="button" class="event-card-action" data-event-action="archive"
               data-tooltip="Archive event" aria-label="Archive {{ event.name }}">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16v13H4zM3 4h18v3H3zM9 12h6"/></svg>
@@ -110,9 +124,9 @@
               <span id="event-countdown-label">Until event</span>
             </div>
             <div class="grid event-actions">
-              <button type="button" id="assign-event-stock">Assign Stock</button>
-              <a role="button" id="event-view-sales" href="#">View Sales</a>
-              <button type="button" class="pico-background-green-400" id="event-open-pos" disabled>Open POS</button>
+              <button type="button" id="assign-event-stock" {% if not user.permissions.get("events", {}).get("can_edit") %}disabled{% endif %}>Assign Stock</button>
+              <a role="button" id="event-view-sales" href="#" {% if not user.permissions.get("sales", {}).get("can_view") %}hidden{% endif %}>View Sales</a>
+              <button type="button" class="pico-background-green-400" id="event-open-pos" data-can-create-sales="{{ 'true' if user.permissions.get('sales', {}).get('can_create') else 'false' }}" disabled>Open POS</button>
             </div>
           </section>
         </article>
@@ -144,5 +158,6 @@
   </main>
   </div>
   <script src="{{ url_for('static', path='js/events.js') }}?v=9"></script>
+   {% include "footer.html" %}
 </body>
 </html>

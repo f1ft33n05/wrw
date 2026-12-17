@@ -10,7 +10,7 @@
                     <h1>All Users</h1>
                 </section>
                 <span class="spacer col-xs-12 col-md-8"></span>
-                <button class="primary col-xs-12 col-md-1" type="button" data-add-user>Add</button>
+                <button class="primary col-xs-12 col-md-1" type="button" data-add-user {% if not user.permissions.get("users", {}).get("can_create") %}hidden{% endif %}>Add +</button>
             </header>
             <table class="striped">
                 <thead>
@@ -19,7 +19,9 @@
                         <th scope="col">Username</th>
                         <th scope="col">Email</th>
                         <th scope="col">Role</th>
+                        {% if user.permissions.get("users", {}).get("can_edit") or user.permissions.get("users", {}).get("can_delete") %}
                         <th scope="col">Action</th>
+                        {% endif %}
                     </tr>
                 </thead>
                 <tbody>
@@ -29,8 +31,9 @@
                         <td>{{ account.username }}</td>
                         <td>{{ account.email }}</td>
                         <td>{{ account.role }}</td>
+                        {% if user.permissions.get("users", {}).get("can_edit") or user.permissions.get("users", {}).get("can_delete") %}
                         <td>
-                            {% if user.role != "manager" or account.role != "admin" %}
+                            {% if user.permissions.get("users", {}).get("can_edit") %}
                             <button
                                 type="button"
                                 data-edit-user
@@ -41,6 +44,8 @@
                                 data-user-phone="{{ account.phone }}"
                                 data-user-role="{{ account.role }}"
                             >Edit</button>
+                            {% endif %}
+                            {% if user.permissions.get("users", {}).get("can_delete") %}
                             <button
                                 type="button"
                                 class="pico-background-red-700"
@@ -48,14 +53,13 @@
                                 data-user-id="{{ account.id }}"
                                 data-user-name="{{ account.name }}"
                             >Delete</button>
-                            {% else %}
-                            <span>Protected admin</span>
                             {% endif %}
                         </td>
+                        {% endif %}
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="5">No users found.</td>
+                        <td colspan="{% if user.permissions.get('users', {}).get('can_edit') or user.permissions.get('users', {}).get('can_delete') %}5{% else %}4{% endif %}">No users found.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -181,5 +185,6 @@
     </div>
 <script src="{{ url_for('static', path='js/app.js') }}"></script>
 
+   {% include "footer.html" %}
 </body>
 </html>

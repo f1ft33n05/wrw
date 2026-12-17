@@ -16,7 +16,7 @@ from database_models import (
     StockMvt,
     SupplierPayments,
 )
-from models import PurchaseCreateRequest, PurchasePaymentRequest, Role
+from models import PurchaseCreateRequest, PurchasePaymentRequest
 from routes.auth import RoleChecker, get_current_user
 from routes.ledger_utils import decimal_value, format_money, money, validate_payment_method
 from config import APP_TIMEZONE as CONFIGURED_TIMEZONE
@@ -26,7 +26,7 @@ router = APIRouter(prefix="/purchases", tags=["purchases"])
 templates = Jinja2Templates(directory="templates")
 templates.env.filters["money"] = format_money
 user_dependency = Annotated[dict, Depends(get_current_user)]
-PURCHASE_ACCESS = Depends(RoleChecker(Role.admin, Role.manager))
+PURCHASE_ACCESS = Depends(RoleChecker(module="purchases"))
 APP_TIMEZONE = CONFIGURED_TIMEZONE
 
 

@@ -9,22 +9,22 @@ from starlette import status
 
 from database import db_dependency
 from database_models import RoleDefinition, RolePermission, User
-from models import Role
 from routes.auth import RoleChecker, get_current_user
 
 
 router = APIRouter(prefix="/roles", tags=["roles"])
 templates = Jinja2Templates(directory="templates")
 user_dependency = Annotated[dict, Depends(get_current_user)]
-ROLE_ACCESS = Depends(RoleChecker(Role.admin, module="users"))
-ROLE_CREATE_ACCESS = Depends(RoleChecker(Role.admin, module="users", action="can_create"))
-ROLE_EDIT_ACCESS = Depends(RoleChecker(Role.admin, module="users", action="can_edit"))
-ROLE_DELETE_ACCESS = Depends(RoleChecker(Role.admin, module="users", action="can_delete"))
+ROLE_ACCESS = Depends(RoleChecker(module="users"))
+ROLE_CREATE_ACCESS = Depends(RoleChecker(module="users", action="can_create"))
+ROLE_EDIT_ACCESS = Depends(RoleChecker(module="users", action="can_edit"))
+ROLE_DELETE_ACCESS = Depends(RoleChecker(module="users", action="can_delete"))
 
 MODULES = [
     ("dashboard", "Dashboard"),
     ("users", "Users & roles"),
     ("contacts", "Contacts"),
+    ("resellers", "Resellers"),
     ("items", "Items & inventory"),
     ("sales", "Sales & POS"),
     ("events", "Events"),
@@ -34,6 +34,7 @@ MODULES = [
     ("reports", "Reports"),
     ("inventory", "Inventory"),
     ("settings", "System settings"),
+    ("account", "My account"),
 ]
 
 

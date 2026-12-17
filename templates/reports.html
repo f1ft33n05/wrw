@@ -6,11 +6,11 @@
     <main class="contcts col-xs-12 col-md-9">
     <h1>Reports</h1>
 
-        <div class="report-tabs">
+        <nav class="report-tabs" aria-label="Report type">
           {% for value, label in report_types.items() %}
-            <a role="button" class="{{ 'primary' if value == report_type else 'secondary' }}" href="/reports?type={{ value }}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">{{ label }}</a>
+            <a href="/reports?type={{ value }}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}" {% if value == report_type %}aria-current="page"{% endif %}>{{ label }}</a>
           {% endfor %}
-        </div>
+        </nav>
 
         <form method="get" action="/reports" class="row report-filters">
           <input type="hidden" name="type" value="{{ report_type }}">
@@ -57,32 +57,36 @@
               All dates
             {% endif %}
           </p>
-          <table>
+          <table class="sales-data-table">
             <thead>
-              <tr>{% for column in columns %}<th>{{ column }}</th>{% endfor %}</tr>
+              <tr>{% for column in columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr>
             </thead>
             <tbody>
               {% for row in rows %}
-                <tr>{% for column in columns %}<td>{{ row[column] }}</td>{% endfor %}</tr>
+                <tr>{% for column in columns %}<td data-label="{{ column }}">{{ row[column] }}</td>{% endfor %}</tr>
               {% else %}
                 <tr><td colspan="{{ columns|length }}">No records found for this report.</td></tr>
               {% endfor %}
-              {% if rows %}
-                <tr class="report-total-row">
-                  {% for column in columns %}
-                    <td>{{ totals[column] }}</td>
-                  {% endfor %}
-                </tr>
-              {% endif %}
             </tbody>
+            {% if rows %}
+            <tfoot>
+              <tr class="report-total-row">
+                {% for column in columns %}
+                  {% if loop.first %}
+                  <th scope="row">{{ totals[column] }}</th>
+                  {% else %}
+                  <td data-label="{{ column }}">{{ totals[column] }}</td>
+                  {% endif %}
+                {% endfor %}
+              </tr>
+            </tfoot>
+            {% endif %}
           </table>
         </div>
       </article>
     </main>
   </div>
   <style>
-    .report-tabs { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem; }
-    .report-tabs a { margin:0; padding:.55rem .75rem; }
     .report-filters { align-items:end; gap:.75rem; margin-bottom:1rem; }
     .report-filters label { margin:0; min-width:180px; }
     .report-filters button, .report-filters a { margin-bottom:1rem; }
@@ -102,9 +106,6 @@
     .report-total-row { font-weight:bold; border-top:2px solid currentColor; }
     .report-table h2 {
       font-size: 2.4rem;
-    }
-    thead {
-      font-size: 1.6rem;
     }
     @media print {
       header, aside, .report-tabs, .report-filters, .report-actions button, .report-actions a, .table-pagination, h1 { display:none !important; }

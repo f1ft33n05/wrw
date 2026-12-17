@@ -18,7 +18,7 @@ from database_models import (
     SalesTxn,
     StockMvt,
 )
-from models import EventRequest, EventStockAllocationRequest, Role
+from models import EventRequest, EventStockAllocationRequest
 from routes.auth import RoleChecker, get_current_user
 from routes.ledger_utils import decimal_value, format_money
 from event_stock import (
@@ -34,8 +34,8 @@ router = APIRouter(tags=["events"])
 templates = Jinja2Templates(directory="templates")
 templates.env.filters["money"] = format_money
 user_dependency = Annotated[dict, Depends(get_current_user)]
-EVENT_ACCESS = Depends(RoleChecker(Role.admin, Role.manager))
-EVENT_VIEW_ACCESS = Depends(RoleChecker(Role.admin, Role.manager, Role.cashier))
+EVENT_ACCESS = Depends(RoleChecker(module="events"))
+EVENT_VIEW_ACCESS = Depends(RoleChecker(module="events"))
 
 
 def _release_event_stock(db, event_id: int, timestamp: str, source: str):
@@ -207,7 +207,7 @@ async def cancel_event(event_id: int, db: db_dependency):
     return {"message": "Event canceled"}
 
 
-@router.patch("/events/{event_id}/activate", dependencies=[EVENT_VIEW_ACCESS])
+@router.patch("/events/{event_id}/activate", dependencies=[EVENT_ACCESS])
 async def activate_event(event_id: int, db: db_dependency):
     event = db.query(Events).filter(Events.id == event_id).with_for_update().first()
     if event is None:
@@ -228,7 +228,10 @@ async def activate_event(event_id: int, db: db_dependency):
     return {"status": event.status}
 
 
-@router.post("/events/{event_id}/stock", dependencies=[EVENT_ACCESS])
+@router.post(
+    "/events/{event_id}/stock",
+    dependencies=[Depends(RoleChecker(module="events", action="can_edit"))],
+)
 async def allocate_event_stock(
     event_id: int,
     payload: EventStockAllocationRequest,

@@ -1,4 +1,5 @@
 const eventForm = document.querySelector("#event-form");
+const eventCreateDialog = document.querySelector("#event-create-dialog");
 const eventDialog = document.querySelector("#event-detail-dialog");
 let countdownTimer = null;
 
@@ -69,6 +70,7 @@ function updateCountdown(startValue, endValue) {
     const countdown = document.querySelector("#event-countdown-value");
     const label = document.querySelector("#event-countdown-label");
     const openPos = document.querySelector("#event-open-pos");
+    const canCreateSales = openPos.dataset.canCreateSales === "true";
     const eventUnavailable = ["closed", "cancelled", "archived"]
         .includes(window.eventCardBeingOpened?.dataset.status);
     if (!target) {
@@ -94,7 +96,7 @@ function updateCountdown(startValue, endValue) {
     } else if (isEventToday(startValue)) {
         countdown.textContent = "Event day";
         label.textContent = "Open POS is available today";
-        openPos.disabled = eventUnavailable;
+        openPos.disabled = !canCreateSales || eventUnavailable;
     } else {
         countdown.textContent = "Event passed";
         label.textContent = "";
@@ -122,7 +124,10 @@ window.openEventDetails = function (card) {
         const assignStock = document.querySelector("#assign-event-stock");
         const isClosed = ["closed", "cancelled", "archived"].includes(card.dataset.status);
         assignStock.disabled = isClosed || expired;
-        document.querySelector("#event-open-pos").disabled = isClosed || expired;
+        document.querySelector("#event-open-pos").disabled =
+            document.querySelector("#event-open-pos").dataset.canCreateSales !== "true"
+            || isClosed
+            || expired;
         document.querySelector("#event-open-pos").onclick = () => {
             window.location.assign(`/sales/pos?event_id=${card.dataset.id}`);
         };
@@ -243,8 +248,10 @@ eventGrid?.addEventListener("click", async (event) => {
     }
 });
 
-activateStartedEvents();
-setInterval(activateStartedEvents, 30000);
+if (document.querySelector("main[data-can-edit-events]")?.dataset.canEditEvents === "true") {
+    activateStartedEvents();
+    setInterval(activateStartedEvents, 30000);
+}
 
 document.querySelector("#close-event-dialog")?.addEventListener("click", () => eventDialog?.close());
 
@@ -296,10 +303,22 @@ assignStockForm?.addEventListener("submit", async (event) => {
     }
 });
 
-if (eventForm) {
+if (eventForm && eventCreateDialog) {
+    document.querySelector("[data-add-event]").addEventListener("click", () => {
+        eventForm.reset();
+        document.querySelector("#event-error").textContent = "";
+        eventCreateDialog.showModal();
+    });
+
+    document.querySelector("[data-cancel-event-create]").addEventListener("click", () => {
+        eventCreateDialog.close();
+    });
+
     eventForm.addEventListener("submit", async (event) => {
         event.preventDefault();
         const error = document.querySelector("#event-error");
+        const submitButton = document.querySelector("#create-event-submit");
+        submitButton.disabled = true;
         error.textContent = "";
         const formData = new FormData(eventForm);
         const startDate = formData.get("starts_at_date");
@@ -325,9 +344,12 @@ if (eventForm) {
                 const body = await response.json();
                 throw new Error(body.detail || "Could not create event.");
             }
+            eventCreateDialog.close();
             window.location.reload();
         } catch (cause) {
             error.textContent = cause.message;
+        } finally {
+            submitButton.disabled = false;
         }
     });
 }

@@ -2,17 +2,19 @@
     <nav>
       <div class="logo"><a href="/dashboard"><img src="{{ url_for('static', path='images/wrw-dark.png') }}" alt="We are Wines Logo"></a></div>
       <ul>
-        <li>
+        <li class="account-menu-container">
           <details class="dropdown">
             <summary id="user-avatar" aria-label="Account menu">
               <img src="{{ url_for('static', path='images/user-avatar.png') }}" alt="">
               <span>{{ user.name }}</span>
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
             </summary>
-            <ul dir="rtl" style="padding: 1rem;">
-              <p> Logged in as <br> <strong>{{ user.name }}</strong> </p>
+            <ul class="account-menu">
+              <li class="account-menu-identity">Logged in as <strong>{{ user.name }}</strong></li>
+              {% if user.permissions.get("account", {}).get("can_view") %}
               <li><a href="/profile">Profile</a></li>
-              {% if user.role == ['admin', 'manager'] %}
+              {% endif %}
+              {% if user.permissions.get("settings", {}).get("can_view") %}
               <li><a href="/settings">Settings</a></li>
               {% endif %}
               <li>
